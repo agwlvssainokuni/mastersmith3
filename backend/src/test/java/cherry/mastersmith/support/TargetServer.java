@@ -155,7 +155,7 @@ public final class TargetServer {
                 MYSQL_TOKENS);
     });
     private static final Supplier<TargetServer> MARIADB = once(() -> {
-        var container = new MariaDBContainer("mariadb:11.8.5")
+        var container = new MariaDBContainer("mariadb:11.8.10")
                 .withDatabaseName("sales")
                 .withUsername("root")
                 .withPassword("test");
