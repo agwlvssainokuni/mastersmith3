@@ -162,4 +162,4 @@ audit ← auditview（監査の画面）、audit ← appearance（外観の設�
 ### PLT-043 CI とリリース
 
 - プッシュとプルリクエストで `verify` と `e2eTest` を流します。
-- `v<版>` のタグを付けると、版の食い違いを確かめ、`verify` と `e2eTest` を流したうえで WAR を作り、SHA-256 と一緒に GitHub Releases に添付します。食い違うか、検査に失敗したら中断します。
+- `v<版>` のタグを付けると、タグ・`gradle.properties`・画面（`package.json` と `package-lock.json`）の版が同じことを確かめ、`verify` と `e2eTest` を流したうえで WAR を作り、SHA-256 と一緒に GitHub Releases に添付します。食い違うか、検査に失敗したら中断します。

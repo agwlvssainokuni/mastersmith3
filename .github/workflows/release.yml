@@ -28,14 +28,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: タグと gradle.properties の版が同じかを確かめる
+      - name: タグと、gradle.properties・画面の版が同じかを確かめる
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^version=//p' gradle.properties)"
-          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
-            echo "::error::タグは ${GITHUB_REF_NAME} ですが、gradle.properties の version は ${version} です"
-            exit 1
-          fi
+          failed=0
+          check() {
+            if [ "${GITHUB_REF_NAME}" != "v$2" ]; then
+              echo "::error::タグは ${GITHUB_REF_NAME} ですが、$1 の version は $2 です"
+              failed=1
+            fi
+          }
+          check gradle.properties "$(sed -n 's/^version=//p' gradle.properties)"
+          check frontend/package.json "$(jq -r .version frontend/package.json)"
+          check frontend/package-lock.json "$(jq -r .version frontend/package-lock.json)"
+          exit "${failed}"
 
   verify:
     needs: version

@@ -174,7 +174,7 @@ npm --prefix frontend run dev       # 画面（http://localhost:5173。/api は�
 3. コミットする
 4. 同じ版のタグ（例 `v1.0.0`）を付けて push する
 
-GitHub Actions がすべての検査を流し、タグと `version` が同じことを確かめてから、WAR と SHA-256 を GitHub Releases に添付します。食い違うか、検査に失敗すると、何も公開しません。
+GitHub Actions がすべての検査を流し、タグと、1・2 の版（README を除く）が同じことを確かめてから、WAR と SHA-256 を GitHub Releases に添付します。食い違うか、検査に失敗すると、何も公開しません。
 
 ## ライセンス
 
