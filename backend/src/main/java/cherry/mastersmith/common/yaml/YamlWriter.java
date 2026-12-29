@@ -40,6 +40,8 @@ public final class YamlWriter {
         // 長い行を途中で折らない（差分を見やすくする）
         options.setWidth(Integer.MAX_VALUE);
         options.setSplitLines(false);
+        // 同じ物を2か所で使っていても、別名（*id001）にしない。読みにくく、読み込むときの別名の上限にも触れる
+        options.setDereferenceAliases(true);
         return new Yaml(new InlineRepresenter(options), options).dump(document);
     }
 

@@ -29,6 +29,7 @@ import { formatValue } from '../../../components/value'
 import {
   fieldCondition,
   isComplete,
+  isMultiple,
   searchColumns,
   splitConditions,
   type Condition,
@@ -54,6 +55,7 @@ interface Draft extends Condition {
 export function FilterPanel({ definition, filter, error, onApply }: FilterPanelProps) {
   const { t } = useTranslation()
   const { columns } = definition
+  const [open, toggle] = useOpen()
   const [initial] = useState(() => splitConditions(columns, filter.conditions))
   const [fields, setFields] = useState(initial.fields)
   const [drafts, setDrafts] = useState<Draft[]>(() => initial.extra.map((condition, id) => ({ ...condition, id })))
@@ -98,51 +100,88 @@ export function FilterPanel({ definition, filter, error, onApply }: FilterPanelP
 
   return (
     <form className="filter-panel" aria-label={t('filter.title')} onSubmit={submit}>
-      {searches.length > collapsed.length && fieldGrid(searches.filter(({ search }) => !search.collapsed))}
-      {collapsed.length > 0 && (
-        // 使っている条件があれば、開いた形で始める
-        <details className="filter-panel-more" open={collapsed.some(({ name }) => initial.fields.has(name))}>
-          <summary>{t('filter.more', { n: collapsed.length })}</summary>
-          {fieldGrid(collapsed)}
-        </details>
-      )}
-      {drafts.map((draft) => (
-        <ConditionRow
-          key={draft.id}
-          definition={definition}
-          condition={draft}
-          onChange={(change) =>
-            setDrafts((previous) => previous.map((entry) => (entry.id === draft.id ? { ...entry, ...change } : entry)))
-          }
-          onRemove={() => setDrafts((previous) => previous.filter((entry) => entry.id !== draft.id))}
-        />
-      ))}
-      <div className="filter-panel-buttons">
-        {first && (
-          <Button type="button" variant="secondary" size="sm" onClick={add}>
-            {t('filter.add')}
-          </Button>
-        )}
-        <span className="filter-panel-space" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={fields.size === 0 && drafts.length === 0}
-          onClick={() => {
-            setFields(new Map())
-            setDrafts([])
-          }}
-        >
-          {t('filter.clear')}
-        </Button>
-        <Button type="submit" size="sm">
-          {t('filter.apply')}
-        </Button>
+      <div className="filter-panel-used">
+        <button type="button" className="filter-panel-toggle" aria-expanded={open} onClick={toggle}>
+          <Icon name="chevron-down" size={14} />
+          {t('filter.title')}
+        </button>
+        <Used definition={definition} filter={filter} error={error} onApply={onApply} />
       </div>
-      <Used definition={definition} filter={filter} error={error} onApply={onApply} />
+      {open && (
+        <>
+          <div className="filter-panel-fields">
+            {searches.length > collapsed.length && fieldGrid(searches.filter(({ search }) => !search.collapsed))}
+            {collapsed.length > 0 && (
+              // 使っている条件があれば、開いた形で始める
+              <details className="filter-panel-more" open={collapsed.some(({ name }) => initial.fields.has(name))}>
+                <summary>{t('filter.more', { n: collapsed.length })}</summary>
+                {fieldGrid(collapsed)}
+              </details>
+            )}
+            {drafts.map((draft) => (
+              <ConditionRow
+                key={draft.id}
+                definition={definition}
+                condition={draft}
+                onChange={(change) =>
+                  setDrafts((previous) =>
+                    previous.map((entry) => (entry.id === draft.id ? { ...entry, ...change } : entry)),
+                  )
+                }
+                onRemove={() => setDrafts((previous) => previous.filter((entry) => entry.id !== draft.id))}
+              />
+            ))}
+          </div>
+          <div className="filter-panel-buttons">
+            {first && (
+              <Button type="button" variant="secondary" size="sm" onClick={add}>
+                {t('filter.add')}
+              </Button>
+            )}
+            <span className="filter-panel-space" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={fields.size === 0 && drafts.length === 0}
+              onClick={() => {
+                setFields(new Map())
+                setDrafts([])
+              }}
+            >
+              {t('filter.clear')}
+            </Button>
+            <Button type="submit" size="sm">
+              {t('filter.apply')}
+            </Button>
+          </div>
+        </>
+      )}
     </form>
   )
+}
+
+const STORAGE_KEY = 'ms-filter-closed'
+
+/** 検索の欄を開いているか。表を広く使いたい人のために、たたんだことをこの端末で覚える */
+function useOpen(): [boolean, () => void] {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY) === null
+    } catch {
+      return true
+    }
+  })
+  const toggle = () => {
+    setOpen(!open)
+    try {
+      if (open) localStorage.setItem(STORAGE_KEY, '1')
+      else localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      // 保存できない設定のブラウザでは、画面を開いている間だけ効く
+    }
+  }
+  return [open, toggle]
 }
 
 /** 今使っている条件。1つずつ外せる。 */
@@ -166,7 +205,7 @@ function Used({ definition, filter, error, onApply }: FilterPanelProps) {
       .join(condition.operator === 'BETWEEN' ? ' – ' : ', ')
   }
   return (
-    <div className="filter-panel-used">
+    <>
       <span className="muted">{t('filter.used')}</span>
       {conditions.map((condition, index) => {
         const column = columnOf(condition.column)
@@ -190,7 +229,7 @@ function Used({ definition, filter, error, onApply }: FilterPanelProps) {
           </span>
         )
       })}
-    </div>
+    </>
   )
 }
 
@@ -234,16 +273,23 @@ function SearchField({ definition, column, values, onChange }: SearchFieldProps)
             </div>
           )
         }
-        if (operator !== 'IN') return value(0, undefined, id)
-        if (column.options.length === 0) {
-          return <ListValue id={id} values={values} onChange={onChange} />
-        }
+        if (!isMultiple(column)) return value(0, undefined, id)
+        const choices =
+          column.options.length > 0
+            ? column.options.map((option) => ({
+                value: option.value,
+                label: (i18n.language === 'en' ? option.label.en : option.label.ja) || option.value,
+              }))
+            : [
+                { value: 'true', label: t('common.yes') },
+                { value: 'false', label: t('common.no') },
+              ]
         return (
           <div id={id} role="group" aria-label={label} className="filter-choices">
-            {column.options.map((option) => (
+            {choices.map((option) => (
               <Checkbox
                 key={option.value}
-                label={(i18n.language === 'en' ? option.label.en : option.label.ja) || option.value}
+                label={option.label}
                 checked={values.includes(option.value)}
                 onChange={(on) =>
                   onChange(on ? [...values, option.value] : values.filter((entry) => entry !== option.value))
@@ -258,11 +304,10 @@ function SearchField({ definition, column, values, onChange }: SearchFieldProps)
 }
 
 /** コンマで区切って並べる値 */
-function ListValue(props: { id?: string; label?: string; values: string[]; onChange: (values: string[]) => void }) {
+function ListValue(props: { label: string; values: string[]; onChange: (values: string[]) => void }) {
   const { t } = useTranslation()
   return (
     <TextInput
-      id={props.id}
       aria-label={props.label}
       placeholder={t('filter.inPlaceholder')}
       value={props.values.join(', ')}

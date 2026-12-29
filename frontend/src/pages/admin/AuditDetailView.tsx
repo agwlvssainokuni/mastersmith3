@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import type { RolesPreview } from '../../api/types'
 import { detailName, valueText } from './auditText'
 import { RoleChanges } from './RoleChanges'
+import { ScrollList } from '../../components/ScrollList'
 
 export interface AuditDetailViewProps {
   type: string
@@ -79,7 +80,7 @@ function AppliedRows({ rows }: { rows: AppliedRow[] }) {
   const { t } = useTranslation()
   const operations = { CREATE: 'added', UPDATE: 'changed', DELETE: 'deleted' } as const
   return (
-    <div className="scroll-list">
+    <ScrollList>
       <table className="list-table" aria-label={t('records.row')}>
         <thead>
           <tr>
@@ -104,6 +105,6 @@ function AppliedRows({ rows }: { rows: AppliedRow[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollList>
   )
 }

@@ -19,6 +19,7 @@ import type { TableDefinition } from '../../../api/types'
 import type { Edits } from './edits'
 import { useRecordTexts } from './useRecordTable'
 import { ValueText } from './ValueText'
+import { ScrollList } from '../../../components/ScrollList'
 
 export interface ConflictDialogProps {
   definition: TableDefinition
@@ -57,7 +58,7 @@ export function ConflictDialog({ definition, edits, onRebase, onDrop, onClose }:
         {edits.conflicts.size > 1 && (
           <p className="muted">{t('records.conflictRest', { n: edits.conflicts.size - 1 })}</p>
         )}
-        <div className="scroll-list">
+        <ScrollList>
           <table className="list-table" aria-label={t('records.conflictTitle')}>
             <thead>
               <tr>
@@ -90,7 +91,7 @@ export function ConflictDialog({ definition, edits, onRebase, onDrop, onClose }:
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollList>
       </div>
       <div className="button-row">
         <Button variant="secondary" onClick={() => onDrop(id)}>

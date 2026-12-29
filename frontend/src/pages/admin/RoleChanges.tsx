@@ -17,6 +17,7 @@
 import { useTranslation } from 'react-i18next'
 import type { RolesPreview } from '../../api/types'
 import { permissionText } from './permissionText'
+import { ScrollList } from '../../components/ScrollList'
 
 /** 取込で変わる（変わった）権限の一覧。取込の確かめと、監査の詳細で使う。 */
 export function RoleChanges({ roles }: { roles: RolesPreview['roles'] }) {
@@ -24,7 +25,7 @@ export function RoleChanges({ roles }: { roles: RolesPreview['roles'] }) {
   const shown = roles.filter((role) => role.action === 'CREATE' || role.changes.length > 0)
   if (shown.length === 0) return null
   return (
-    <div className="scroll-list">
+    <ScrollList>
       <table className="list-table" aria-label={t('yaml.kind')}>
         <thead>
           <tr>
@@ -59,6 +60,6 @@ export function RoleChanges({ roles }: { roles: RolesPreview['roles'] }) {
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollList>
   )
 }

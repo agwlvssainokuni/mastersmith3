@@ -49,6 +49,8 @@ export function RowDetail(props: RowDetailProps) {
   const { definition, id, row, changes, problems } = props
   const { keyText, problemOf } = useRecordTexts(definition)
   const [saving, setSaving] = useState(false)
+  /** 欄に何か打ったか。値が決まるのは欄から離れたときなので、ボタンの文言は先に変えておく */
+  const [touched, setTouched] = useState(false)
   // 一覧の値は途中で切れていることがあるため、全文を読み直す
   const full = useApi<Row>(
     row?.key
@@ -59,9 +61,10 @@ export function RowDetail(props: RowDetailProps) {
         }
       : null,
   )
-  const pending = !row || Object.keys(changes).length > 0
+  const pending = !row || touched || Object.keys(changes).length > 0
   const editable = !props.deleted && definition.columns.some((column) => (row ? column.update : column.create) === null)
   const general = problems.filter((problem) => !shownColumns(definition).some(({ name }) => name === problem.column))
+  const touch = () => setTouched(true)
   const save = async () => {
     setSaving(true)
     await props.onSave()
@@ -78,12 +81,11 @@ export function RowDetail(props: RowDetailProps) {
     >
       {general.length > 0 && <Alert variant="danger">{general.map(problemOf).join(' ')}</Alert>}
       {row?.key ? (
-        <Loadable state={full}>{(loaded) => <Fields {...props} row={loaded} />}</Loadable>
+        <Loadable state={full}>{(loaded) => <Fields {...props} row={loaded} onTouch={touch} />}</Loadable>
       ) : (
-        <Fields {...props} />
+        <Fields {...props} onTouch={touch} />
       )}
       <div className="button-row">
-        {/* 欄から離れたときに値が決まる。ボタンの数や位置は変えない（押したはずのボタンが動かないように） */}
         <Button variant="secondary" onClick={props.onClose}>
           {t(pending && !props.deleted ? 'records.keepRow' : 'common.close')}
         </Button>
@@ -102,13 +104,13 @@ function shownColumns(definition: TableDefinition): ColumnDefinition[] {
   return definition.columns.filter((column) => column.detailVisible || column.primaryKey)
 }
 
-function Fields(props: RowDetailProps) {
+function Fields(props: RowDetailProps & { onTouch: () => void }) {
   const { t } = useTranslation()
   const { definition, row, changes, problems } = props
   const { timeZone, nameOf, problemOf } = useRecordTexts(definition)
   const denialOf = (column: ColumnDefinition) => (props.deleted ? 'DELETED' : row ? column.update : column.create)
   return (
-    <div className="records-detail">
+    <div className="records-detail" onInput={props.onTouch}>
       {shownColumns(definition).map((column) => {
         const changed = changes[column.name] !== undefined
         const value = changed ? changes[column.name] : row?.values[column.name]

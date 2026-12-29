@@ -15,29 +15,45 @@
  */
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 18080
-const TARGET_PORT = 19092
+/** 手元で2組に分けて同時に流すときは、組ごとに 0・10・20… を渡して、ポートとコンテナを分ける */
+const OFFSET = Number(process.env['E2E_OFFSET'] ?? 0)
+const PORT = 18083 + OFFSET
+const TARGET_PORT = 19093 + OFFSET
+const READY_PORT = 19094 + OFFSET
+const chrome = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
 
-/** ビルドした WAR と、対象DB の見本（H2 のサーバー）を起動して確かめる。`./gradlew :backend:e2eTest` で流す。 */
+/** ビルドした WAR と、対象DB の見本（PostgreSQL のコンテナ）を起動して確かめる。`./gradlew e2eTest` で流す。 */
 export default defineConfig({
   testDir: 'e2e',
-  // 1つの流れの中で、接続や権限を順に作る
+  // DSL とロールはアプリに1組しか無いため、順に流す
   workers: 1,
-  timeout: 180_000,
+  timeout: 120_000,
   expect: { timeout: 15_000 },
   forbidOnly: process.env['CI'] !== undefined,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // 見つからない要素を、テストの時間いっぱいまで待たない
+    actionTimeout: 15_000,
     locale: 'ja-JP',
     timezoneId: 'Asia/Tokyo',
-    viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } }],
+  projects: [
+    // 何も用意していないところから始めるものを、先に流す
+    { name: 'first', testMatch: 'first.spec.ts', use: chrome },
+    { name: 'rest', testIgnore: 'first.spec.ts', use: chrome, dependencies: ['first'] },
+  ],
   webServer: [
-    { command: 'node e2e/target-db.mjs', port: TARGET_PORT, env: { TARGET_PORT: String(TARGET_PORT) } },
+    {
+      command: 'node e2e/target-db.mjs',
+      url: `http://127.0.0.1:${READY_PORT}`,
+      timeout: 180_000,
+      // コンテナを片付けてから終える
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 20_000 },
+      env: { TARGET_PORT: String(TARGET_PORT), READY_PORT: String(READY_PORT) },
+    },
     {
       command: `java -jar "${process.env['MS_WAR']}"`,
       url: `http://localhost:${PORT}/actuator/health`,
@@ -48,14 +64,22 @@ export default defineConfig({
         MS_DB_URL: 'jdbc:h2:mem:e2e;DB_CLOSE_DELAY=-1',
         // テスト専用の鍵。文字 0 を 32 個並べたもの
         MS_JWT_SECRET: Buffer.from('0'.repeat(32)).toString('base64'),
-        MS_CREDENTIAL_KEYS: `1:${Buffer.from('0'.repeat(32)).toString('base64')}`,
         // 受け取るのは e2e/smtp.ts
         MS_SMTP_HOST: '127.0.0.1',
-        MS_SMTP_PORT: '18025',
+        MS_SMTP_PORT: String(18026 + OFFSET),
         MS_MAIL_FROM: 'noreply@example.com',
         MS_AUTH_REQUESTS_PER_MINUTE: '1000',
         MS_INITIAL_ADMIN_EMAIL: 'admin@example.com',
         MS_INITIAL_ADMIN_PASSWORD: 'e2e-admin-passphrase',
+        MS_TARGET_TYPE: 'postgresql',
+        MS_TARGET_HOST: '127.0.0.1',
+        MS_TARGET_PORT: String(TARGET_PORT),
+        MS_TARGET_DATABASE: 'sample',
+        MS_TARGET_SCHEMA: 'sales',
+        MS_TARGET_USERNAME: 'reader',
+        MS_TARGET_PASSWORD: 'reader',
+        MS_TARGET_WRITE_USERNAME: 'writer',
+        MS_TARGET_WRITE_PASSWORD: 'writer',
       },
     },
   ],

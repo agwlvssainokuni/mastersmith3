@@ -56,6 +56,41 @@
   gap: var(--space-2);
 }
 
+/* 欄が多くても、下の表が見えなくならないようにする */
+.filter-panel-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 34vh;
+  overflow-y: auto;
+
+  /* 端の入力欄の、焦点の枠が切れないようにする */
+  margin: 0 -4px;
+  padding: 4px;
+}
+
+.filter-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.filter-panel-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.filter-panel-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
 /* 「検索する」を右に寄せる */
 .filter-panel-space {
   flex: 1 1 auto;

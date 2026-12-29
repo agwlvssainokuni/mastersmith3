@@ -40,34 +40,35 @@ export function searchColumns(columns: ColumnDefinition[]): SearchColumn[] {
   return columns.filter((column): column is SearchColumn => column.search !== null)
 }
 
+/** 選択肢から、いくつも選べる欄か。選択肢の無い CHOICE と IN は、「等しい」とみなす（REC-010） */
+export function isMultiple({ search, options, valueType }: SearchColumn): boolean {
+  return (search.operator === 'CHOICE' || search.operator === 'IN') && (options.length > 0 || valueType === 'BOOLEAN')
+}
+
 /** 検索の欄に入れた値を、条件にする。値が無ければ undefined */
-export function fieldCondition({ name, search }: SearchColumn, values: string[]): Condition | undefined {
+export function fieldCondition(column: SearchColumn, values: string[]): Condition | undefined {
   const [first = '', last = ''] = values
-  const condition = (operator: Operator, used: string[]) => ({ column: name, operator, values: used })
-  switch (search.operator) {
+  const condition = (operator: Operator, used: string[]) => ({ column: column.name, operator, values: used })
+  if (isMultiple(column)) return values.length === 0 ? undefined : condition('IN', values)
+  switch (column.search.operator) {
     case 'RANGE':
       if (first !== '' && last !== '') return condition('BETWEEN', [first, last])
       if (first !== '') return condition('GE', [first])
       return last === '' ? undefined : condition('LE', [last])
-    case 'IN': {
-      const chosen = values.filter((value) => value !== '')
-      return chosen.length === 0 ? undefined : condition('IN', chosen)
-    }
     default:
-      return first === '' ? undefined : condition(search.operator === 'CONTAINS' ? 'CONTAINS' : 'EQ', [first])
+      return first === '' ? undefined : condition(column.search.operator === 'CONTAINS' ? 'CONTAINS' : 'EQ', [first])
   }
 }
 
 /** 条件が検索の欄で表せるなら、欄に入れる値。表せなければ undefined */
-function fieldValues({ search }: SearchColumn, { operator, values }: Condition): string[] | undefined {
+function fieldValues(column: SearchColumn, { operator, values }: Condition): string[] | undefined {
   const [first = '', last = ''] = values
-  switch (search.operator) {
+  if (isMultiple(column)) return operator === 'IN' || operator === 'EQ' ? values : undefined
+  switch (column.search.operator) {
     case 'RANGE':
       return { GE: [first, ''], LE: ['', first], BETWEEN: [first, last] }[operator as string]
-    case 'IN':
-      return operator === 'IN' || operator === 'EQ' ? values : undefined
     default:
-      return operator === (search.operator === 'CONTAINS' ? 'CONTAINS' : 'EQ') ? [first] : undefined
+      return operator === (column.search.operator === 'CONTAINS' ? 'CONTAINS' : 'EQ') ? [first] : undefined
   }
 }
 

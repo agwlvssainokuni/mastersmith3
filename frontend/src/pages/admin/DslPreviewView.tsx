@@ -19,6 +19,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DslMenu, DslPreview, DslSchemaDiff } from '../../api/types'
 import { labelText } from '../../components/labels'
+import { ScrollList } from '../../components/ScrollList'
 
 /** プレビューの中身（DSL-031）。要約・警告・差・メニュー。 */
 export function DslPreviewView({ preview }: { preview: DslPreview }) {
@@ -118,7 +119,7 @@ function Diff({ schemas }: { schemas: DslSchemaDiff[] }) {
   const changed = rows.filter((row) => row.change !== 'UNCHANGED')
   if (changed.length === 0) return <p className="muted">{t('dsl.noDiff')}</p>
   return (
-    <div className="scroll-list">
+    <ScrollList>
       <table className="list-table" aria-label={t('dsl.diff')}>
         <thead>
           <tr>
@@ -137,6 +138,6 @@ function Diff({ schemas }: { schemas: DslSchemaDiff[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollList>
   )
 }

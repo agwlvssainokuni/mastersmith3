@@ -17,6 +17,7 @@ import { Alert } from 'make-you-chic-ui'
 import { useTranslation } from 'react-i18next'
 import type { LocatedError } from '../api/problem'
 import { reasonText } from './problemText'
+import { ScrollList } from './ScrollList'
 
 /** 送ったファイルの中の誤りを、行と場所を付けてすべて出す（ROL-041・REC-041）。 */
 export function LocatedErrors(props: {
@@ -31,7 +32,7 @@ export function LocatedErrors(props: {
   return (
     <>
       <Alert variant="danger">{t('yaml.errorTitle', { n: total })}</Alert>
-      <div className="scroll-list">
+      <ScrollList>
         <table className="list-table" aria-label={t('yaml.reason')}>
           <thead>
             <tr>
@@ -50,7 +51,7 @@ export function LocatedErrors(props: {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollList>
       {total > errors.length && <p className="muted">{t('common.more', { n: total - errors.length })}</p>}
     </>
   )

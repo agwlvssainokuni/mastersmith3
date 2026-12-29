@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
@@ -67,6 +68,13 @@ class YamlTest {
         if (!name.isEmpty()) {
             assertThat(readBack(write(name))).isEqualTo(name);
         }
+    }
+
+    @Example
+    void 同じ物を2か所で使っても_別名にしない() {
+        List<String> shared = List.of("x");
+        assertThat(YamlWriter.write(new TreeMap<>(Map.of("a", shared, "b", shared))))
+                .isEqualTo("a:\n  - x\nb:\n  - x\n");
     }
 
     @Example

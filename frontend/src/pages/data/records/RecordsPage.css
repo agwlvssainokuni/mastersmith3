@@ -15,6 +15,11 @@
  */
 .records-pending {
   flex: none;
+
+  /* 画面が低くても、変更があることと「反映する」を、いつも見えるようにする */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;

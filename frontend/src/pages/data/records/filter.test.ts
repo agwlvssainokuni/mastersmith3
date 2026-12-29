@@ -15,11 +15,21 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import type { SearchOperator } from '../../../api/types'
 import { operatorsOf } from '../../../components/operators'
 import { testColumn } from '../../../test/testColumn'
-import { isComplete, nextSort, readFilter, splitConditions, writeFilter, type Filter } from './filter'
+import {
+  fieldCondition,
+  isComplete,
+  nextSort,
+  readFilter,
+  searchColumns,
+  splitConditions,
+  writeFilter,
+  type Filter,
+} from './filter'
 
-const search = (operator: 'EQUALS' | 'CONTAINS' | 'RANGE' | 'IN', defaultValue: string | null = null) => ({
+const search = (operator: SearchOperator, defaultValue: string | null = null) => ({
   search: { operator, defaultValue, collapsed: false },
 })
 const PLAIN = [testColumn('status', search('EQUALS')), testColumn('note', search('CONTAINS'))]
@@ -77,6 +87,21 @@ it('検索の欄で表せる条件は欄に、表せない条件と2つめは、
     ['ordered_on', ['', '2026-04-30']],
   ])
   expect(extra).toEqual([conditions[1], conditions[2]])
+})
+
+const column = (changes: Parameters<typeof testColumn>[1]) =>
+  searchColumns([testColumn('a', { ...changes, ...search('CHOICE') })])[0]!
+
+it('CHOICE は、選択肢か真偽ならいくつも選べ、ほかは「等しい」になる（REC-010）', () => {
+  const fixed = column({ options: [{ value: 'NEW', label: { ja: '新規', en: 'New' } }] })
+  expect(fieldCondition(fixed, ['NEW', 'DONE'])?.operator).toBe('IN')
+  expect(fieldCondition(fixed, [])).toBeUndefined()
+  expect(fieldCondition(column({ valueType: 'BOOLEAN' }), ['true'])).toEqual({
+    column: 'a',
+    operator: 'IN',
+    values: ['true'],
+  })
+  expect(fieldCondition(column({ formPart: 'select' }), ['C001'])?.operator).toBe('EQ')
 })
 
 it('値を入れていない条件は使わない', () => {

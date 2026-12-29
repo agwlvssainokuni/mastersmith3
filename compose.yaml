@@ -14,7 +14,7 @@
 
 # 開発と確かめのための構成。profile を選んで起動する。
 #
-#   docker compose --profile targets up -d    対象DB の見本（PostgreSQL・MySQL・MariaDB）
+#   docker compose --profile targets up -d    対象DB の見本（PostgreSQL・MySQL・MariaDB。1つだけなら末尾に target-postgresql などを付ける）
 #   docker compose --profile internal up -d   内部DB 用の PostgreSQL
 #   docker compose --profile mail up -d       Mailpit（送ったメールを http://localhost:17080 で見る）
 #   docker compose --profile observability up -d  Grafana（トレースと指標を http://localhost:17300 で見る）
@@ -28,9 +28,8 @@ services:
     profiles: [targets]
     image: postgres:18.7
     environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
-      POSTGRES_DB: app
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: sample
     ports: ["127.0.0.1:17432:5432"]
     volumes: ["./dev/sample/postgresql.sql:/docker-entrypoint-initdb.d/sample.sql:ro"]
 
@@ -39,9 +38,7 @@ services:
     image: mysql:26.10.0
     environment: &mysql
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: app
-      MYSQL_USER: app
-      MYSQL_PASSWORD: app
+      MYSQL_DATABASE: sales
     ports: ["127.0.0.1:17306:3306"]
     volumes: ["./dev/sample/mysql.sql:/docker-entrypoint-initdb.d/sample.sql:ro"]
 

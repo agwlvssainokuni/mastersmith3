@@ -106,6 +106,9 @@ async function send(method: Method, path: string, body: unknown, token: string |
       headers,
       body: bodyOf(body),
       signal,
+      // 更新とログアウトは、途中で画面を離れても最後まで行う。応答を捨てると、新しい Cookie を受け取れず、
+      // 使い終わったトークンのままになる
+      keepalive: path.startsWith('/api/auth/session/'),
     })
   } catch (cause) {
     throw ApiError.network(cause)

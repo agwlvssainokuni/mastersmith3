@@ -26,6 +26,7 @@ import { labelText } from '../../../components/labels'
 import { Loadable } from '../../../components/Status'
 import { formatValue, isNumeric } from '../../../components/value'
 import { useRecordTexts } from './useRecordTable'
+import { ScrollList } from '../../../components/ScrollList'
 
 export interface ReferencePickerProps {
   definition: TableDefinition
@@ -96,7 +97,7 @@ export function ReferencePicker({ definition, column, current, onPick, onClose }
         <Loadable state={found}>
           {(page) => (
             <>
-              <div className="scroll-list reference-list" aria-busy={found.loading}>
+              <ScrollList className="reference-list" busy={found.loading}>
                 <table className="list-table" aria-label={t('records.pickList')}>
                   <thead>
                     <tr>
@@ -132,7 +133,7 @@ export function ReferencePicker({ definition, column, current, onPick, onClose }
                   </tbody>
                 </table>
                 {page.rows.length === 0 && <p className="muted">{t('records.pickNone')}</p>}
-              </div>
+              </ScrollList>
               {(page.page > 1 || page.hasNext) && (
                 <div className="button-row button-row--top">
                   <Button

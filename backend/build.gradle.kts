@@ -216,16 +216,13 @@ val integrationTest = tasks.register<Test>("integrationTest") {
     shouldRunAfter(tasks.test)
 }
 
-val h2Jar = configurations.testRuntimeClasspath.map { classpath -> classpath.first { it.name.startsWith("h2-") } }
-
 tasks.register<Exec>("e2eTest") {
     group = "verification"
-    description = "WAR をブラウザで操作して確かめる（Playwright）。初めての1回は npx playwright install chromium が要る"
+    description = "WAR をブラウザで操作して確かめる（Playwright）。Docker が要る。初めての1回は npx playwright install chromium も要る"
     dependsOn(tasks.bootWar)
     workingDir = frontendDir
     commandLine(npm, "run", "e2e")
     environment("MS_WAR", tasks.bootWar.get().archiveFile.get().asFile.absolutePath)
-    doFirst { environment("H2_JAR", h2Jar.get().absolutePath) }
 }
 
 // ---- 書式とライセンスヘッダー ----

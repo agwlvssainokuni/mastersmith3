@@ -17,6 +17,7 @@
 import { Alert } from 'make-you-chic-ui'
 import { useTranslation } from 'react-i18next'
 import type { ApiError } from '../../api/problem'
+import { ScrollList } from '../../components/ScrollList'
 
 /** DSL の誤りを、位置・場所・説明の表にして出す（DSL-020）。説明はサーバーが今の言語で返す。 */
 export function DslErrors({ error }: { error: ApiError }) {
@@ -26,7 +27,7 @@ export function DslErrors({ error }: { error: ApiError }) {
   return (
     <div className="stack">
       <Alert variant="danger">{t('dsl.errorTitle', { n: total })}</Alert>
-      <div className="scroll-list">
+      <ScrollList>
         <table className="list-table" aria-label={t('dsl.message')}>
           <thead>
             <tr>
@@ -45,7 +46,7 @@ export function DslErrors({ error }: { error: ApiError }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollList>
       {total > errors.length && <p className="muted">{t('common.more', { n: total - errors.length })}</p>}
     </div>
   )

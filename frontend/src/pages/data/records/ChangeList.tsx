@@ -19,6 +19,7 @@ import type { RowValues, TableDefinition } from '../../../api/types'
 import type { Edits } from './edits'
 import { useRecordTexts } from './useRecordTable'
 import { ValueText } from './ValueText'
+import { ScrollList } from '../../../components/ScrollList'
 
 export interface ChangeListProps {
   definition: TableDefinition
@@ -44,7 +45,7 @@ export function ChangeList({ definition, edits, onRevert, onDetail, onClose }: C
   ]
   return (
     <Modal open onClose={onClose} title={t('records.changes')} size="lg" closeLabel={t('common.close')}>
-      <div className="scroll-list">
+      <ScrollList>
         <table className="list-table" aria-label={t('records.changes')}>
           <thead>
             <tr>
@@ -102,7 +103,7 @@ export function ChangeList({ definition, edits, onRevert, onDetail, onClose }: C
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollList>
       <div className="button-row">
         <Button variant="secondary" onClick={onClose}>
           {t('common.close')}
