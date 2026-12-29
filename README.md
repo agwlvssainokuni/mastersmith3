@@ -1,5 +1,10 @@
 # MasterSmith
 
+[![CI](https://github.com/agwlvssainokuni/mastersmith3/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/agwlvssainokuni/mastersmith3/actions/workflows/ci.yml)
+[![リリース](https://img.shields.io/github/v/release/agwlvssainokuni/mastersmith3)](https://github.com/agwlvssainokuni/mastersmith3/releases/latest)
+[![ライセンス](https://img.shields.io/github/license/agwlvssainokuni/mastersmith3)](LICENSE)
+[![Java](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fagwlvssainokuni%2Fmastersmith3%2Fmain%2Fbackend%2Fbuild.gradle.kts&search=JavaLanguageVersion%5C.of%5C%28%28%5Cd%2B%29%5C%29&replace=%241&label=java&color=blue)](backend/build.gradle.kts)
+
 業務データの入ったデータベースにつなぎ、DSL（YAML）に書いたとおりの画面で、行を探し、見て、直すための Web アプリです。DSL は対象のデータベースから自動で作れるので、直しながら育てられます。対象のデータベースは MySQL・MariaDB・PostgreSQL です。ロールごとに、どのテーブルのどの列を見られるか、変えられるかを決められます。
 
 仕様は `docs/spec/` に、開発の計画と記録は `docs/worklog/` にあります。設定の一覧は `docs/spec/01-platform.md` の PLT-011 です。
