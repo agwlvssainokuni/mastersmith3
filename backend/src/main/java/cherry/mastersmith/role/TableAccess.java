@@ -24,6 +24,7 @@ import java.util.Optional;
 /**
  * 見えるテーブル1つと、作業ロールでできること（ROL-012）。
  *
+ * @param stableOrder 行の順を決めるために、並びの最後に足す主キーの列の名前
  * @param columns 読める列（DSL の順）。読めない列は、あることも伝えない
  * @param open 主キーで1行を指せない理由。指せるなら null
  * @param create 行を作れない理由。作れるなら null
@@ -34,6 +35,7 @@ public record TableAccess(
         String schema,
         String name,
         DslModel.Table definition,
+        List<String> stableOrder,
         List<ColumnAccess> columns,
         Denial open,
         Denial create,
@@ -77,7 +79,10 @@ public record TableAccess(
                             first(create, input));
                 })
                 .toList();
-        return new TableAccess(schema, name, table, columns, open, create, update, delete);
+        List<String> stableOrder = table.primaryKey().stream()
+                .filter(key -> type(table.columns().get(key), dialect).comparable())
+                .toList();
+        return new TableAccess(schema, name, table, stableOrder, columns, open, create, update, delete);
     }
 
     private static Denial first(Denial one, Denial other) {
@@ -104,7 +109,8 @@ public record TableAccess(
             return Denial.NO_PRIMARY_KEY;
         }
         if (!table.primaryKey().stream()
-                .allMatch(key -> level(schema, name, key, settings).allows(MainLevel.READ))) {
+                .allMatch(key -> level(schema, name, key, settings).allows(MainLevel.READ)
+                        && table.columns().get(key).formPart() != DslModel.FormPart.PASSWORD)) {
             return Denial.PRIMARY_KEY_NOT_READABLE;
         }
         return table.primaryKey().stream()

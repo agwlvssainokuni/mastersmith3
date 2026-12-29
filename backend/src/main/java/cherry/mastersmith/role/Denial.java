@@ -26,5 +26,7 @@ public enum Denial {
     PRIMARY_KEY,
     NO_PERMISSION,
     HIDDEN_BY_DSL,
-    UNSUPPORTED_TYPE
+    UNSUPPORTED_TYPE,
+    /** 参照先のテーブルか、値・見出しの列を読めない（REC-030） */
+    REFERENCE_NOT_READABLE
 }

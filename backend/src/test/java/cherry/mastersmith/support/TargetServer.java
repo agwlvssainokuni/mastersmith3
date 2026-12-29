@@ -289,6 +289,14 @@ public final class TargetServer {
         }
     }
 
+    /** テストで作った表を、アプリの2人の利用者が使えるようにする。 */
+    public void grant(String... tables) {
+        for (String table : tables) {
+            execute("GRANT SELECT ON \"sales\".\"" + table + "\" TO reader");
+            execute("GRANT SELECT, INSERT, UPDATE, DELETE ON \"sales\".\"" + table + "\" TO writer");
+        }
+    }
+
     /** SQL を順に流す。名前は二重引用符で書く（MySQL と MariaDB ではバッククォートに直す）。 */
     public void execute(String... statements) {
         try (Connection connection = open();

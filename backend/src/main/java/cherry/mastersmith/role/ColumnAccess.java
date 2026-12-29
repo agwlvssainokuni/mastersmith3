@@ -25,4 +25,10 @@ import cherry.mastersmith.target.value.ColumnType;
  * @param create 作る行の、この列に値を入れられない理由。入れられるなら null
  */
 public record ColumnAccess(
-        String name, DslModel.Column definition, ColumnType type, boolean primaryKey, Denial update, Denial create) {}
+        String name, DslModel.Column definition, ColumnType type, boolean primaryKey, Denial update, Denial create) {
+
+    /** 値を画面に出さない列か。対象DB からも値を読まない（REC-002） */
+    public boolean secret() {
+        return definition.formPart() == DslModel.FormPart.PASSWORD;
+    }
+}

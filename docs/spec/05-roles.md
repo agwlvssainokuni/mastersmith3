@@ -63,7 +63,7 @@
 
 - 行を作るときに値を入れられる列は、`FULL`・`detail.visible` が真・入力できる型のものです（主キーも入れられる）。
 - 書き込みの利用者を設定していないときは、どの書き込みもできません。
-- できないことには理由を付けて返し、画面に出します: `VIEW`・`NO_PRIMARY_KEY`・`PRIMARY_KEY_NOT_READABLE`・`PRIMARY_KEY_NOT_COMPARABLE`・`PRIMARY_KEY`・`NO_PERMISSION`・`HIDDEN_BY_DSL`・`UNSUPPORTED_TYPE`・`WRITE_NOT_CONFIGURED`。
+- できないことには理由を付けて返し、画面に出します: `VIEW`・`NO_PRIMARY_KEY`・`PRIMARY_KEY_NOT_READABLE`・`PRIMARY_KEY_NOT_COMPARABLE`・`PRIMARY_KEY`・`NO_PERMISSION`・`HIDDEN_BY_DSL`・`UNSUPPORTED_TYPE`・`REFERENCE_NOT_READABLE`（`REC-030`）・`WRITE_NOT_CONFIGURED`。入力部品が `password` の主キーは値を読まないため、読めない主キーと同じ扱いにします。
 - 読めない列の名前は、存在しない名前と同じ扱いにします。
 
 ### ROL-013 反映の早さ
