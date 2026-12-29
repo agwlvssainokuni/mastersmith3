@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * キャッシュの版（PRM-013）。キャッシュの鍵に含め、進めることで全部を捨てたことにする。
+ * キャッシュの版（ROL-013）。キャッシュの鍵に含め、進めることで全部を捨てたことにする。
  *
  * <p>「捨てる」方式では、変更の前の値を読んでいた別の要求が、捨てた後に古い値を入れ直すことがある。版を鍵に含めれば、
  * 古い値は古い版の鍵に入り、二度と読まれない。

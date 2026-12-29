@@ -24,6 +24,7 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,7 +36,9 @@ import org.yaml.snakeyaml.error.Mark;
 import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.events.AliasEvent;
+import org.yaml.snakeyaml.events.CollectionStartEvent;
 import org.yaml.snakeyaml.events.Event;
+import org.yaml.snakeyaml.events.ScalarEvent;
 import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.nodes.NodeTuple;
@@ -44,7 +47,7 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
 /**
- * 利用者が渡した YAML を読む（PRM-031・REC-052）。
+ * 利用者が渡した YAML を読む（ROL-040）。
  *
  * <p>Java のオブジェクトには変換せず、項目を1つずつ取り出す。誤りは途中で止めずに集め、場所（例 {@code users[0].email}）と行を付ける。
  */
@@ -54,6 +57,9 @@ public final class YamlReader {
     public record Problem(String location, Integer line, String reason) {}
 
     private static final int MAX_BYTES = 5 * 1024 * 1024;
+
+    /** どの名前の項目も受け付ける */
+    private static final String[] ANY = {};
 
     private final List<Problem> problems = new ArrayList<>();
 
@@ -73,8 +79,8 @@ public final class YamlReader {
             options.setMaxAliasesForCollections(0);
             String yaml = text.startsWith("\uFEFF") ? text.substring(1) : text;
             for (Event event : new Yaml(options).parse(new StringReader(yaml))) {
-                if (event instanceof AliasEvent) {
-                    // 書いた人の意図と違う値になりやすく、大きくふくらませることもできる
+                if (event instanceof AliasEvent || hasTag(event)) {
+                    // 書いた人の意図と違う値になりやすく、別名は大きくふくらませることもできる
                     problems.add(new Problem("", event.getStartMark().getLine() + 1, FieldError.NOT_ALLOWED));
                     return null;
                 }
@@ -93,6 +99,14 @@ public final class YamlReader {
         }
         problems.add(new Problem("", null, node == null ? FieldError.REQUIRED : FieldError.INVALID_VALUE));
         return null;
+    }
+
+    private static boolean hasTag(Event event) {
+        return switch (event) {
+            case ScalarEvent scalar -> scalar.getTag() != null;
+            case CollectionStartEvent collection -> collection.getTag() != null;
+            default -> false;
+        };
     }
 
     /** 集めた誤りがあれば、行の順に並べて、まとめて 400 にする。 */
@@ -118,10 +132,10 @@ public final class YamlReader {
         private Entry(String path, MappingNode node, String... allowed) {
             this.path = path;
             this.node = node;
-            Set<String> names = Set.of(allowed);
+            Set<String> names = allowed == ANY ? null : Set.of(allowed);
             for (NodeTuple tuple : node.getValue()) {
                 String name = tuple.getKeyNode() instanceof ScalarNode scalar ? scalar.getValue() : "?";
-                if (!names.contains(name)) {
+                if (names == null ? !(tuple.getKeyNode() instanceof ScalarNode) : !names.contains(name)) {
                     problems.add(new Problem(child(name), lineOf(tuple.getKeyNode()), FieldError.UNKNOWN_FIELD));
                 } else if (values.putIfAbsent(name, tuple.getValueNode()) != null) {
                     problems.add(new Problem(child(name), lineOf(tuple.getKeyNode()), FieldError.DUPLICATE));
@@ -141,6 +155,12 @@ public final class YamlReader {
             return lineOf(node);
         }
 
+        /** 1つの項目の行。書いていなければ、この対応の行 */
+        public int line(String name) {
+            Node value = values.get(name);
+            return value == null ? line() : lineOf(value);
+        }
+
         /** この対応の全体についての誤り */
         public void problem(String reason) {
             problems.add(new Problem(path, line(), reason));
@@ -148,8 +168,12 @@ public final class YamlReader {
 
         /** 1つの項目についての誤り */
         public void problem(String name, String reason) {
-            Node value = values.get(name);
-            problems.add(new Problem(child(name), value == null ? line() : lineOf(value), reason));
+            problems.add(new Problem(child(name), line(name), reason));
+        }
+
+        /** 書いてある項目の名前（書いた順） */
+        public Set<String> names() {
+            return Collections.unmodifiableSet(values.keySet());
         }
 
         public boolean has(String name) {
@@ -225,6 +249,11 @@ public final class YamlReader {
             }
             problem(name, FieldError.INVALID_VALUE);
             return null;
+        }
+
+        /** 中に入れた、好きな名前を項目にできる対応。書いていなければ null */
+        public Entry openEntry(String name) {
+            return entry(name, ANY);
         }
 
         /** 文字の並び。書いていなければ空 */

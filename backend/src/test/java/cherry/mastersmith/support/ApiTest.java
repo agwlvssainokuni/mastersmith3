@@ -15,12 +15,17 @@
  */
 package cherry.mastersmith.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import cherry.mastersmith.audit.AuditEvent;
 import cherry.mastersmith.audit.AuditEventRepository;
 import cherry.mastersmith.user.PasswordPolicy;
 import cherry.mastersmith.user.User;
 import cherry.mastersmith.user.UserRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -180,6 +185,29 @@ public abstract class ApiTest {
             request = request.param(field.getKey(), field.getValue());
         }
         return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
+    }
+
+    /** DSL をプレビューに置いて、適用する。 */
+    protected void applyDsl(String adminToken, String content) {
+        assertThat(mvc.post()
+                        .uri("/api/admin/dsl/preview?source=PASTE")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType("application/yaml")
+                        .content(content)
+                        .exchange())
+                .hasStatus(204);
+        String previewId = read(get("/api/admin/dsl", adminToken), "$.preview.previewId");
+        assertThat(post("/api/admin/dsl/apply", adminToken, Map.of("previewId", previewId)))
+                .hasStatus(204);
+    }
+
+    /** テストの資源を文字として読む。 */
+    protected static String resource(String path) {
+        try (InputStream in = ApiTest.class.getResourceAsStream(path)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     protected <T> T read(MvcTestResult result, String path) {
