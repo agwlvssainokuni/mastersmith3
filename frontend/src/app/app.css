@@ -1,0 +1,254 @@
+/*
+ * Copyright 2026 agwlvssainokuni
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+:root {
+  /* 補助の文字の色。行にカーソルを合わせたときの背景でも、AA の明るさの差（4.5:1）を満たす */
+  --color-text-note: color-mix(in srgb, var(--color-text-muted) 75%, var(--color-text));
+}
+
+/* 日時の欄の印など、ブラウザが描く部品もダークテーマに合わせる */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root,
+.app-root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+/* 上のバーと左のメニューを動かさず、中央だけをスクロールさせる */
+.mycui-app-shell {
+  height: 100vh;
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+}
+
+/* 印の中の文字を折り返さない。make-you-chic-ui の Badge は、数を出すことを主に考えた幅になっている */
+.mycui-badge {
+  flex: none;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+
+.app-name {
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-lg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.app-role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.app-name:focus-visible,
+.link-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 画面の枠の外（ログインなど）に、中央寄せで出すもの */
+.standalone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 12vh var(--space-4) var(--space-4);
+}
+
+.standalone h1 {
+  margin: 0;
+}
+
+.standalone-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+/* 1列の入力の画面。横に広がりすぎないようにする */
+.form-narrow {
+  max-width: 480px;
+}
+
+.muted {
+  color: var(--color-text-note);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: var(--color-primary-emphasis-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* 見えないが、読み上げられる */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: 'Noto Sans Mono', 'Noto Sans JP', monospace;
+  font-size: var(--font-size-sm);
+}
+
+.button-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.button-row--top {
+  margin-top: 0;
+}
+
+.button-row-start {
+  margin-right: auto;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stack p {
+  margin: 0;
+}
+
+/* FormField と同じ見た目のラベル */
+.file-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.file-field label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.file-field input {
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+/* 窓の中で長くなる表 */
+.scroll-list {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.list-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.list-table th,
+.list-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.list-table th {
+  background: var(--color-surface-hover);
+  white-space: nowrap;
+}
+
+.list-table tbody tr:hover {
+  background: var(--color-surface-hover);
+}
+
+/* 操作の列は、横にスクロールしても見えるようにする（UI-005） */
+.list-table th[aria-label]:last-child,
+.list-table td:last-child:has(> .list-table-actions) {
+  position: sticky;
+  right: 0;
+}
+
+.list-table td:last-child:has(> .list-table-actions) {
+  background: var(--color-bg);
+}
+
+[role='dialog'] .list-table td:last-child:has(> .list-table-actions) {
+  background: var(--color-surface);
+}
+
+.list-table tbody tr:hover > td:last-child:has(> .list-table-actions),
+[role='dialog'] .list-table tbody tr:hover > td:last-child:has(> .list-table-actions) {
+  background: var(--color-surface-hover);
+}
+
+/* 主キーなどの、列の名前に付ける印 */
+.key-mark {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-note);
+  font-family: var(--font-family-active);
+  font-size: 11px;
+}
+
+/* 日時など、途中で折り返すと読みにくいもの */
+.list-table .nowrap {
+  white-space: nowrap;
+}
+
+.list-table .list-table-date {
+  /* 狭いときは、日付の途中でなく、日付と時刻の間で折り返す */
+  min-width: 104px;
+}
+
+.list-table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  white-space: nowrap;
+}

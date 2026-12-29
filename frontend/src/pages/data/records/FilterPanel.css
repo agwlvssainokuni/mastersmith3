@@ -1,0 +1,107 @@
+/*
+ * Copyright 2026 agwlvssainokuni
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+.filter-panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+}
+
+.filter-panel-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(130px, 170px) minmax(180px, 420px) auto;
+  align-items: center;
+  justify-content: start;
+  gap: var(--space-2);
+}
+
+.filter-panel-values {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filter-panel-values > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.filter-panel-values > span {
+  flex: none;
+}
+
+.filter-panel-buttons,
+.filter-panel-used {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 「検索する」を右に寄せる */
+.filter-panel-space {
+  flex: 1 1 auto;
+}
+
+.filter-panel-more > summary {
+  padding: var(--space-1) 0;
+  color: var(--color-primary-emphasis-text);
+  cursor: pointer;
+}
+
+.filter-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-subtle-text);
+}
+
+.filter-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-chip button {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.filter-chip button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
