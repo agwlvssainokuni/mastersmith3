@@ -4,7 +4,41 @@
 
 仕様は `docs/spec/` に、開発の計画と記録は `docs/worklog/` にあります。設定の一覧は `docs/spec/01-platform.md` の PLT-011 です。
 
+## 公開した WAR を使う
+
+要るもの: Java 25、つなぐデータベース（MySQL・MariaDB・PostgreSQL）
+
+```sh
+curl -LO https://github.com/agwlvssainokuni/mastersmith3/releases/download/v0.0.0/mastersmith-0.0.0.war
+curl -LO https://github.com/agwlvssainokuni/mastersmith3/releases/download/v0.0.0/mastersmith-0.0.0.war.sha256
+shasum -a 256 -c mastersmith-0.0.0.war.sha256     # Linux では sha256sum -c
+
+# 設定を書く（初めの1回だけ）。MS_TARGET_ は、業務データの入っているデータベース（例は PostgreSQL）
+cat > .env <<EOF
+MS_JWT_SECRET=$(openssl rand -base64 32)
+MS_INITIAL_ADMIN_EMAIL=admin@example.com
+MS_INITIAL_ADMIN_PASSWORD=$(openssl rand -base64 18)
+MS_TARGET_TYPE=postgresql
+MS_TARGET_HOST=localhost
+MS_TARGET_PORT=5432
+MS_TARGET_DATABASE=mydb
+MS_TARGET_SCHEMA=public
+MS_TARGET_USERNAME=reader
+MS_TARGET_PASSWORD=reader-password
+MS_TARGET_WRITE_USERNAME=writer
+MS_TARGET_WRITE_PASSWORD=writer-password
+EOF
+chmod 600 .env
+
+set -a; . ./.env; set +a
+java -jar mastersmith-0.0.0.war
+```
+
+`http://localhost:8080` を開き、`.env` に書いてある管理者でログインします。このあとの用意は、次の「手元で試す」の 1〜3 と同じです。つなぐ先の設定は「自分のデータベースにつなぐ」に、ほかの人にも使ってもらうときの設定は「ほかの人にも使ってもらうとき」にあります。
+
 ## 手元で試す
+
+ソースから作り、見本のデータベースにつないで動かします。
 
 要るもの: JDK 25、Node.js 26、Docker
 
