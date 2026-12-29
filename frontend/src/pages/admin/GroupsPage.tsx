@@ -140,7 +140,12 @@ export function GroupsPage() {
   )
 }
 
-const entryOf = (member: Member) => ({ key: String(member.id), name: member.displayName, note: member.email })
+const entryOf = (member: Member) => ({
+  key: String(member.id),
+  name: member.displayName,
+  note: member.email,
+  suspended: member.suspended,
+})
 
 function GroupMembers({ group, onChanged, onClose }: { group: Group; onChanged: () => void; onClose: () => void }) {
   const { t } = useTranslation()

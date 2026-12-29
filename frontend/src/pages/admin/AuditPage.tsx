@@ -23,7 +23,7 @@ import { FilterField, FilterGrid } from '../../components/FilterField'
 import { Page } from '../../components/Page'
 import { Pager } from '../../components/Pager'
 import { Loadable } from '../../components/Status'
-import { useDateTime } from '../../components/useDateTime'
+import { useDateTime, zoneNote } from '../../components/useDateTime'
 import { useDebounced } from '../../components/useDebounced'
 import { browserTimeZone, toInstant } from '../../components/value'
 import { AuditDetailView } from './AuditDetailView'
@@ -52,7 +52,7 @@ export function AuditPage() {
     path: '/api/admin/audit/search',
     body: {
       from: used.from === '' ? null : toInstant(used.from, timeZone),
-      to: used.to === '' ? null : toInstant(used.to, timeZone),
+      to: used.to === '' ? null : toInstant(used.to, timeZone, true),
       type: orNull(used.type),
       result: orNull(used.result),
       actorUserId: orNull(used.actorUserId),
@@ -99,6 +99,7 @@ export function AuditPage() {
           {(id) => <TextInput id={id} value={filter.target} onChange={(target) => set({ target })} />}
         </FilterField>
       </FilterGrid>
+      <p className="muted">{zoneNote(timeZone, t)}</p>
       <Loadable state={found}>
         {(result) =>
           result.total === 0 ? (

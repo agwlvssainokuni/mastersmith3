@@ -40,6 +40,7 @@ export const en: typeof ja = {
     yes: 'Yes',
     no: 'No',
     on: 'On',
+    zoneNote: 'Times are shown in {{zone}} (currently {{offset}}).',
     off: 'Off',
     succeeded: 'Success',
     failed: 'Failure',
@@ -152,6 +153,11 @@ export const en: typeof ja = {
     default: '(default)',
     notEntered: '(not entered)',
     setEmpty: 'Set to empty text',
+    writeTime: 'Enter fractions',
+    writeTimeHelp: 'Switches to a text field so that you can enter fractions of a second',
+    twice: '{{name}}: which of the two times',
+    twiceFirst: 'Earlier ({{offset}})',
+    twiceSecond: 'Later ({{offset}})',
     useDefault: 'Use the default',
     requiredMark: 'Required',
     states: { added: 'Added', changed: 'Changed', deleted: 'Deleted', error: 'Error' },
@@ -166,6 +172,11 @@ export const en: typeof ja = {
     applyText:
       '“{{name}}”: {{added}} rows will be added, {{changed}} changed and {{deleted}} deleted. If any of them fails, nothing is applied. Changes on pages you cannot see now are included.',
     applied: 'Applied: {{created}} added, {{updated}} changed, {{deleted}} deleted.',
+    uncertainTitle: 'Could not confirm whether the changes were saved',
+    uncertainText:
+      'The connection was lost before the response arrived. The list has been reloaded; check whether the changes are there. They are kept here as not applied yet.',
+    maybeApplied:
+      'Your previous attempt may already have been saved. Sending it again can add the same rows twice. Check the list first.',
     rejectedTitle: '{{n}} rows have errors, so the changes were not applied',
     rejectedText:
       'Nothing has been applied. Check the reasons in the red cells or in “Show the list”, and correct them.',
@@ -308,6 +319,9 @@ export const en: typeof ja = {
     intro: 'Choose your name and password to complete your registration.',
     submit: 'Register',
     done: 'Your registration is complete. Sign in to continue.',
+    signedIn: 'You are signed in as “{{name}}”. Sign out to continue the registration.',
+    logout: 'Sign out and continue',
+    home: 'Back to home',
   },
   link: {
     invalidTitle: 'This link does not work',
@@ -687,6 +701,8 @@ export const en: typeof ja = {
     assignmentsOf: 'Assignments of “{{name}}”',
     assigned: 'Assigned',
     nobody: 'Not assigned to anyone yet.',
+    viaGroups: 'Users who have it through a group',
+    viaGroupsNote: '{{email}} ({{groups}})',
     candidates: 'Choose who to assign',
     search: 'Filter by name or email address',
     noCandidates: 'No users or groups match.',
@@ -728,6 +744,7 @@ export const en: typeof ja = {
     targetNotConfigured: 'Cannot generate, because the target DB is not configured.',
     upload: 'Choose a file',
     paste: 'Paste',
+    schema: 'Format (JSON Schema)',
     text: 'DSL (YAML)',
     submit: 'Submit as preview',
     submittedDone: 'The preview is ready. Review it before applying.',

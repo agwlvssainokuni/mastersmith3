@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import type { RowError } from '../../../api/problem'
-import type { Row, RowValues } from '../../../api/types'
+import type { ColumnDefinition, Row, RowValues } from '../../../api/types'
 
 /** 主キーで指せる行。変更と削除は、この形の行にだけ行える */
 export interface BaseRow extends Row {
@@ -50,7 +50,7 @@ export const NO_EDITS: Edits = {
 }
 
 export type EditAction =
-  | { type: 'add'; id: string }
+  | { type: 'add'; id: string; values: RowValues }
   | { type: 'set'; id: string; base?: BaseRow; column: string; value: string | null }
   | { type: 'unset'; id: string; column: string }
   | { type: 'delete'; base: BaseRow }
@@ -69,6 +69,18 @@ export function rowId(key: Record<string, string>): string {
 
 export function isBaseRow(row: Row): row is BaseRow {
   return row.key !== null && row.rowVersion !== null
+}
+
+/** 追加する行に、始めから入れておく値。必ず入れる真偽は、触らなくても「いいえ」で送れるようにする（REC-021） */
+export function initialValues(columns: ColumnDefinition[]): RowValues {
+  return Object.fromEntries(
+    columns
+      .filter(
+        ({ valueType, required, create, options }) =>
+          valueType === 'BOOLEAN' && required && create === null && options.length === 0,
+      )
+      .map(({ name }) => [name, 'false']),
+  )
 }
 
 export function countOf(edits: Edits): number {
@@ -90,7 +102,7 @@ function withoutProblem(edits: Edits, id: string, column: string): Map<string, C
 export function reduceEdits(edits: Edits, action: EditAction): Edits {
   switch (action.type) {
     case 'add':
-      return { ...edits, added: [{ id: action.id, values: {} }, ...edits.added] }
+      return { ...edits, added: [{ id: action.id, values: action.values }, ...edits.added] }
     case 'set': {
       const { id, column, value } = action
       const problems = withoutProblem(edits, id, column)

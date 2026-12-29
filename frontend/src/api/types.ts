@@ -126,6 +126,7 @@ export type ValueType =
   | 'TIME'
   | 'DATETIME'
   | 'DATETIME_TZ'
+  | 'TIME_TZ'
   | 'UUID'
   | 'BINARY'
   | 'OTHER'
@@ -302,6 +303,8 @@ export interface Role {
 export interface Assignments {
   users: Member[]
   groups: { id: number; name: string }[]
+  /** グループを通して持つ利用者と、通しているグループの名前 */
+  viaGroups: { user: Member; groups: string[] }[]
 }
 
 /** 利用者が持つロール */

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { expect, it } from 'vitest'
-import { formatInstant, formatValue, groupDigits, toInstant } from './value'
+import { formatInstant, formatValue, groupDigits, offsetOf, toInstant, twiceOf, writtenInstant } from './value'
 
 it.each([
   ['2026-12-27T00:30:00Z', 'Asia/Tokyo', '2026-12-27 09:30:00'],
@@ -62,6 +62,42 @@ it('入力した日時は、表示に戻すと同じになる', () => {
       if (!(zone === 'Europe/London' && local.startsWith('2026-03-29T01'))) expect([zone, back]).toEqual([zone, local])
     }
   }
+})
+
+it('2回ある時刻は、先と後を選び分けられ、表示では時差を添える', () => {
+  const first = '2026-11-01T05:30:00.5Z'
+  const second = '2026-11-01T06:30:00.5Z'
+  expect(toInstant('2026-11-01T01:30:00.5', 'America/New_York', true)).toBe(second)
+  expect(twiceOf(first, 'America/New_York')).toEqual([first, second])
+  expect(twiceOf(second, 'America/New_York')).toEqual([first, second])
+  expect(formatValue(first, 'DATETIME_TZ', 'America/New_York')).toBe('2026-11-01 01:30:00.5 (-04:00)')
+  expect(formatValue(second, 'DATETIME_TZ', 'America/New_York')).toBe('2026-11-01 01:30:00.5 (-05:00)')
+  // 30分だけ戻る地域
+  expect(twiceOf('2026-04-04T14:45:00Z', 'Australia/Lord_Howe')).toEqual([
+    '2026-04-04T14:45:00Z',
+    '2026-04-04T15:15:00Z',
+  ])
+  expect(twiceOf('2026-12-27T00:30:00Z', 'Asia/Tokyo')).toBeUndefined()
+  expect(twiceOf('infinity', 'America/New_York')).toBeUndefined()
+})
+
+it.each([
+  ['2026-12-27T00:30:00Z', 'Asia/Tokyo', '+09:00'],
+  ['2026-07-01T00:00:00.9Z', 'America/St_Johns', '-02:30'],
+  ['2026-12-27T00:30:00Z', 'UTC', '+00:00'],
+])('その時点の時差を出す: %s（%s）', (instant, zone, expected) => {
+  expect(offsetOf(instant, zone)).toBe(expected)
+})
+
+it.each([
+  ['2026-12-27T09:30:00', '2026-12-27T09:30:00Z'],
+  ['2026-12-27 09:30', '2026-12-27T09:30:00Z'],
+  ['2026-12-27T09:30:00.25+09:00', '2026-12-27T00:30:00.25Z'],
+  ['2026-12-27T09:30:00z', '2026-12-27T09:30:00Z'],
+  ['きのう', 'きのう'],
+  ['2026-12-27', '2026-12-27'],
+])('DSL に書いた日時は、時差が無ければ UTC とみなす: %s', (text, expected) => {
+  expect(writtenInstant(text)).toBe(expected)
 })
 
 it('桁の多い数も、値を変えずに区切る', () => {

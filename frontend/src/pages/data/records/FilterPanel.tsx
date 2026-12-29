@@ -21,9 +21,9 @@ import { useTranslation } from 'react-i18next'
 import type { ApiError } from '../../../api/problem'
 import type { ColumnDefinition, TableDefinition } from '../../../api/types'
 import { FilterField, FilterGrid } from '../../../components/FilterField'
-import { fromInput, inputTypeOf, toInput } from '../../../components/input'
+import { fromInput, inputTypeOf, toInput, TIME_TZ_EXAMPLE } from '../../../components/input'
 import { operatorsOf, valueCount, type Operator } from '../../../components/operators'
-import { optionOf } from '../../../components/options'
+import { booleanChoices, booleanText, optionOf } from '../../../components/options'
 import { fieldText } from '../../../components/problemText'
 import { formatValue } from '../../../components/value'
 import {
@@ -199,7 +199,7 @@ function Used({ definition, filter, error, onApply }: FilterPanelProps) {
         const label = optionOf(column, value)?.label
         const text = (i18n.language === 'en' ? label?.en : label?.ja) ?? ''
         if (text !== '') return text
-        if (column.valueType === 'BOOLEAN') return t(value === 'true' ? 'common.yes' : 'common.no')
+        if (column.valueType === 'BOOLEAN') return booleanText(column.list.format, value, t)
         return formatValue(value, column.valueType, timeZone)
       })
       .join(condition.operator === 'BETWEEN' ? ' – ' : ', ')
@@ -254,6 +254,7 @@ function SearchField({ definition, column, values, onChange }: SearchFieldProps)
       label={name}
       value={values[index] ?? ''}
       timeZone={timeZone}
+      end={index === 1}
       onChange={(next) => {
         const changed = [values[0] ?? '', values[1] ?? '']
         changed[index] = next
@@ -280,10 +281,7 @@ function SearchField({ definition, column, values, onChange }: SearchFieldProps)
                 value: option.value,
                 label: (i18n.language === 'en' ? option.label.en : option.label.ja) || option.value,
               }))
-            : [
-                { value: 'true', label: t('common.yes') },
-                { value: 'false', label: t('common.no') },
-              ]
+            : booleanChoices(column, t)
         return (
           <div id={id} role="group" aria-label={label} className="filter-choices">
             {choices.map((option) => (
@@ -366,6 +364,7 @@ function ConditionRow({ definition, condition, onChange, onRemove }: ConditionRo
               label={count === 1 ? t('filter.value') : t(index === 0 ? 'filter.from' : 'filter.to')}
               value={condition.values[index] ?? ''}
               timeZone={timeZone}
+              end={index === 1 || condition.operator === 'LE' || condition.operator === 'GT'}
               onChange={(value) => setValue(index, value)}
             />
           ))
@@ -386,10 +385,12 @@ interface ConditionValueProps {
   label?: string | undefined
   value: string
   timeZone: string
+  /** 範囲の終わりか。夏時間の終わりに2回ある時刻を、後の方とする */
+  end?: boolean
   onChange: (value: string) => void
 }
 
-function ConditionValue({ id, target, column, label, value, timeZone, onChange }: ConditionValueProps) {
+function ConditionValue({ id, target, column, label, value, timeZone, end, onChange }: ConditionValueProps) {
   const { t, i18n } = useTranslation()
   const references = useReferenceOptions(target, column)
   const choices =
@@ -399,10 +400,7 @@ function ConditionValue({ id, target, column, label, value, timeZone, onChange }
           label: (i18n.language === 'en' ? option.label.en : option.label.ja) || option.value,
         }))
       : column.valueType === 'BOOLEAN'
-        ? [
-            { value: 'true', label: t('common.yes') },
-            { value: 'false', label: t('common.no') },
-          ]
+        ? booleanChoices(column, t)
         : references.data && !references.data.tooMany
           ? references.data.items.map((item) => ({ value: item.value, label: referenceText(item.value, item.label) }))
           : undefined
@@ -422,15 +420,16 @@ function ConditionValue({ id, target, column, label, value, timeZone, onChange }
       />
     )
   }
-  const type = inputTypeOf(column.valueType, value)
+  const type = inputTypeOf(column.valueType, value, column.formPart)
   return (
     <TextInput
       id={id}
       aria-label={label}
       type={type}
       step={type === 'time' || type === 'datetime-local' ? 1 : undefined}
+      placeholder={column.valueType === 'TIME_TZ' ? TIME_TZ_EXAMPLE : undefined}
       value={toInput(column.valueType, value, timeZone)}
-      onChange={(text) => onChange(fromInput(column.valueType, text, timeZone) ?? '')}
+      onChange={(text) => onChange(fromInput(column.valueType, text, timeZone, end) ?? '')}
     />
   )
 }

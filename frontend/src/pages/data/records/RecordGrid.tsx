@@ -116,7 +116,6 @@ export function RecordGrid(props: RecordGridProps) {
         return (
           <>
             <ValueText
-              formatted
               column={column}
               value={value}
               timeZone={timeZone}

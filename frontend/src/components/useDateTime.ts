@@ -13,11 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type { TFunction } from 'i18next'
 import { useUser } from '../app/session'
-import { browserTimeZone, formatInstant } from './value'
+import { browserTimeZone, formatInstant, offsetOf } from './value'
 
 /** 内部DB の日時を、利用者のタイムゾーンで秒まで出す（UI-005）。 */
 export function useDateTime(): (value: string) => string {
   const timeZone = useUser().timeZone ?? browserTimeZone()
   return (value) => formatInstant(value.replace(/\.\d+Z$/, 'Z'), timeZone)
+}
+
+/** どのタイムゾーンで出しているかの案内（REC-003）。時差は、夏時間があると変わるので今のものを出す */
+export function zoneNote(timeZone: string, t: TFunction): string {
+  return t('common.zoneNote', { zone: timeZone, offset: offsetOf(new Date().toISOString(), timeZone) })
 }

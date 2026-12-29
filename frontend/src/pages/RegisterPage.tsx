@@ -13,12 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Button, FormField, TextInput } from 'make-you-chic-ui'
+import { Alert, Button, FormField, TextInput } from 'make-you-chic-ui'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { call } from '../api/client'
+import { Link, useNavigate } from 'react-router'
+import { call, logout } from '../api/client'
 import { useApi } from '../api/useApi'
+import { useSession } from '../app/session'
 import { LanguageSelect } from '../components/LanguageSelect'
 import { NewPasswordFields } from '../components/NewPasswordFields'
 import { fieldText } from '../components/problemText'
@@ -39,6 +40,7 @@ interface Invited {
 export function RegisterPage() {
   const { t } = useTranslation()
   const token = useLinkToken()
+  const session = useSession()
   const invited = useApi<Invited>({ method: 'POST', path: '/api/registration/verify', body: { token } })
   const language = invited.data?.language
   // 招待の言語で画面を出す
@@ -47,7 +49,11 @@ export function RegisterPage() {
   }, [language])
   return (
     <Standalone title={t('register.title')}>
-      {invited.error ? (
+      {session.status === 'starting' ? (
+        <Loading />
+      ) : session.status === 'signed-in' ? (
+        <SignedInNotice name={session.user.displayName} />
+      ) : invited.error ? (
         <InvalidLink error={invited.error} />
       ) : invited.data ? (
         <RegisterForm token={token} invited={invited.data} />
@@ -55,6 +61,24 @@ export function RegisterPage() {
         <Loading />
       )}
     </Standalone>
+  )
+}
+
+/** ほかの人としてログインしたまま開いたとき。登録の後のログインができないため、先にログアウトしてもらう */
+function SignedInNotice({ name }: { name: string }) {
+  const { t } = useTranslation()
+  const { running, error, run } = useSubmit()
+  return (
+    <div className="stack">
+      {error && <ErrorAlert error={error} />}
+      <Alert variant="info">{t('register.signedIn', { name })}</Alert>
+      <Button loading={running} onClick={() => void run(logout)}>
+        {t('register.logout')}
+      </Button>
+      <Link className="link-button" to="/">
+        {t('register.home')}
+      </Link>
+    </div>
   )
 }
 

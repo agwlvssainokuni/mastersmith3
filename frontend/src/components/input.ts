@@ -14,11 +14,14 @@
  * limitations under the License.
  */
 
-import type { ValueType } from '../api/types'
+import type { FormPart, ValueType } from '../api/types'
 import { formatInstant, toInstant } from './value'
 
 /** 入力欄の種類。小数のある秒は、ブラウザの日時の欄では落ちるため、文字で入れてもらう */
-export function inputTypeOf(valueType: ValueType, value: string | null | undefined): string {
+export function inputTypeOf(valueType: ValueType, value: string | null | undefined, formPart?: FormPart): string {
+  // 文字の列に日付を入れているテーブルでは、DSL の部品に合わせる。日付の形でない値は、そのまま直せるようにする
+  if (valueType === 'STRING' && formPart === 'date')
+    return !value || /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'date' : 'text'
   const type = { DATE: 'date', TIME: 'time', DATETIME: 'datetime-local', DATETIME_TZ: 'datetime-local' }[
     valueType as string
   ]
@@ -34,16 +37,23 @@ export function toInput(valueType: ValueType, value: string | null | undefined, 
   return inputTypeOf(valueType, value) === 'text' ? text.replace('T', ' ') : text.replace(' ', 'T').replace(/\.0*$/, '')
 }
 
-/** 入力欄の文字を、API の形の値にする。形の誤りはサーバーが返すので、読めないものはそのまま渡す。 */
-export function fromInput(valueType: ValueType, text: string, timeZone: string): string | null {
+/**
+ * 入力欄の文字を、API の形の値にする。形の誤りはサーバーが返すので、読めないものはそのまま渡す。
+ *
+ * @param later 2回ある時刻を、後の方とするか
+ */
+export function fromInput(valueType: ValueType, text: string, timeZone: string, later = false): string | null {
   switch (valueType) {
     case 'STRING':
       return text
     case 'DATETIME':
       return text === '' ? null : text.trim().replace(' ', 'T')
     case 'DATETIME_TZ':
-      return text === '' ? null : toInstant(text.trim(), timeZone)
+      return text === '' ? null : toInstant(text.trim(), timeZone, later)
     default:
       return text.trim() === '' ? null : text.trim()
   }
 }
+
+/** 時差つきの時刻の書き方の例。欄に薄く出す */
+export const TIME_TZ_EXAMPLE = '09:30:00+09:00'

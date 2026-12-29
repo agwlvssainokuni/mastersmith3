@@ -217,7 +217,10 @@ function Start({ status, running, onSubmit }: StartProps) {
     <section className="dsl-section" aria-label={t('dsl.start')}>
       <h2>{t('dsl.start')}</h2>
       <p className="muted">
-        {t('dsl.startText')} {status.preview && t('dsl.replaces')}
+        {t('dsl.startText')} {status.preview && t('dsl.replaces')}{' '}
+        <a href="/dsl/dsl-schema-v2.json" target="_blank" rel="noreferrer">
+          {t('dsl.schema')}
+        </a>
       </p>
       <div className="dsl-actions">
         <Button

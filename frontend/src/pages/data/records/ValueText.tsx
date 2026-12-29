@@ -18,7 +18,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import type { ColumnDefinition } from '../../../api/types'
 import { labelText } from '../../../components/labels'
-import { optionOf } from '../../../components/options'
+import { booleanText, optionOf } from '../../../components/options'
 import { formatValue, groupDigits } from '../../../components/value'
 
 export interface ValueTextProps {
@@ -27,14 +27,12 @@ export interface ValueTextProps {
   value: string | null | undefined
   timeZone: string
   truncated?: boolean
-  /** DSL の list.format に合わせて出すか。一覧だけで使う */
-  formatted?: boolean
 }
 
 const note = (text: string) => <span className="data-grid-null">{text}</span>
 
 /** 1つの値。NULL・空の文字・まだ入れていないことを、値と見分けられるように出す。 */
-export function ValueText({ column, value, timeZone, truncated, formatted }: ValueTextProps) {
+export function ValueText({ column, value, timeZone, truncated }: ValueTextProps) {
   const { t, i18n } = useTranslation()
   if (value === null) return note('NULL')
   if (column.secret) return note(value === undefined ? t('records.secret') : t('records.newSecret'))
@@ -44,34 +42,17 @@ export function ValueText({ column, value, timeZone, truncated, formatted }: Val
   const option = optionOf(column, value)
   return (
     <>
-      {option ? labelText(option.label, i18n.language, option.value) : plainText(column, value, timeZone, formatted, t)}
+      {option ? labelText(option.label, i18n.language, option.value) : plainText(column, value, timeZone, t)}
       {truncated && <span title={t('records.truncated')}>…</span>}
     </>
   )
 }
 
-function plainText(
-  { valueType, list }: ColumnDefinition,
-  value: string,
-  timeZone: string,
-  formatted: boolean | undefined,
-  t: TFunction,
-): string {
-  if (valueType === 'BOOLEAN') {
-    if (value !== 'true' && value !== 'false') return value
-    if (formatted && list.format === 'BOOLEAN_ON_OFF') return t(value === 'true' ? 'common.on' : 'common.off')
-    return t(value === 'true' ? 'common.yes' : 'common.no')
+/** DSL の list.format に合わせて出す（一覧と詳細で同じ）。日時の列に書いた DATE と TIME では、時刻や日付を落とさない */
+function plainText({ valueType, list }: ColumnDefinition, value: string, timeZone: string, t: TFunction): string {
+  if (valueType === 'BOOLEAN' || list.format === 'BOOLEAN_YES_NO' || list.format === 'BOOLEAN_ON_OFF') {
+    return booleanText(list.format, value, t)
   }
-  const text = formatValue(value, valueType, timeZone)
-  if (!formatted) return text
-  switch (list.format) {
-    case 'NUMBER_GROUPED':
-      return valueType === 'INTEGER' || valueType === 'DECIMAL' ? groupDigits(text) : text
-    case 'DATE':
-      return valueType === 'DATETIME' || valueType === 'DATETIME_TZ' ? (text.split(' ')[0] ?? text) : text
-    case 'TIME':
-      return valueType === 'DATETIME' || valueType === 'DATETIME_TZ' ? (text.split(' ')[1] ?? text) : text
-    default:
-      return text
-  }
+  if (list.format === 'NUMBER_GROUPED') return groupDigits(value)
+  return formatValue(value, valueType, timeZone)
 }

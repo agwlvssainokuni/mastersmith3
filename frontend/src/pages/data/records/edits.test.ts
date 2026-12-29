@@ -51,7 +51,7 @@ describe('未反映の変更（REC-020）', () => {
 
   it('削除 → 変更 → 追加の順に並べ、番号から行を引ける', () => {
     const edits = run(
-      { type: 'add', id: 'new-1' },
+      { type: 'add', id: 'new-1', values: {} },
       { type: 'set', id: 'new-1', column: 'name', value: 'x' },
       { type: 'set', id: ID, base: one, column: 'name', value: 'b' },
       { type: 'delete', base: base('2') },
@@ -68,7 +68,7 @@ describe('未反映の変更（REC-020）', () => {
   it('1行だけを保存して断られても、ほかの行の変更と誤りは残る（REC-021）', () => {
     const edits = run(
       { type: 'set', id: ID, base: one, column: 'name', value: 'b' },
-      { type: 'add', id: 'new-1' },
+      { type: 'add', id: 'new-1', values: {} },
       { type: 'reject', ids: [ID], errors: [{ index: 0, column: 'name', reason: 'TOO_LONG', current: null }] },
     )
     expect(toChanges(edits, 'new-1')).toEqual({ ids: ['new-1'], changes: [{ operation: 'CREATE', values: {} }] })

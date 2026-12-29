@@ -54,7 +54,7 @@ export function ConfirmDialog({ title, children, confirmLabel, onConfirm, onClos
       closeOnBackdropClick={false}
     >
       <div className="stack">
-        <p>{children}</p>
+        <div className="stack">{children}</div>
         {error && <ErrorAlert error={error} />}
       </div>
       <div className="button-row">

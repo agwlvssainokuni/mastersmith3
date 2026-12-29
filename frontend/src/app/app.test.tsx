@@ -734,3 +734,139 @@ it('DSL を貼り付け、誤りの位置を見て直し、確かめてから適
   )
   expect(await screen.findByText('22222222')).toBeInstanceOf(HTMLElement)
 }, 60_000)
+
+const apply = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: '反映する' }))
+  return screen.getByRole('alertdialog')
+}
+
+it('必ず入れる真偽は「いいえ」で始め、何も入れずに閉じた行は残さない（REC-021）', async () => {
+  const user = userEvent.setup()
+  const flag = testColumn('active', {
+    label: label('有効', ''),
+    valueType: 'BOOLEAN',
+    formPart: 'checkbox',
+    nullable: false,
+    required: true,
+  })
+  const sent = await open(
+    URL_ORDERS,
+    signedIn(false, ({ path }) => {
+      if (path === '/api/records/apply') return { status: 200, body: { created: 1, updated: 0, deleted: 0 } }
+      return path === '/api/records/definition'
+        ? { status: 200, body: { ...DEFINITION, columns: [...DEFINITION.columns, flag] } }
+        : undefined
+    }),
+  )
+  await user.click(await screen.findByRole('button', { name: '行を追加' }))
+  let dialog = await screen.findByRole('dialog', { name: '新しい行' })
+  expect(within(dialog).getByRole<HTMLInputElement>('checkbox', { name: '有効' }).checked).toBe(false)
+  await user.click(within(dialog).getByRole('button', { name: '未反映の変更に入れる' }))
+  expect(screen.queryByText(/^未反映/)).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: '行を追加' }))
+  dialog = await screen.findByRole('dialog', { name: '新しい行' })
+  await user.type(within(dialog).getByRole('textbox', { name: '備考' }), 'abc')
+  await user.click(within(dialog).getByRole('button', { name: 'この行だけ保存する' }))
+
+  expect(await screen.findByText('行を保存しました。')).toBeInstanceOf(HTMLElement)
+  expect((applied(sent)[0] as { changes: unknown[] }).changes).toEqual([
+    { operation: 'CREATE', values: { active: 'false', note: 'abc' } },
+  ])
+}, 60_000)
+
+it('反映の応答が届かなければ、一覧を読み直し、もう一度送る前に二重になりうることを伝える（REC-023）', async () => {
+  const user = userEvent.setup()
+  let attempts = 0
+  const sent = await open(
+    URL_ORDERS,
+    signedIn(false, ({ path }) => {
+      if (path !== '/api/records/apply') return undefined
+      return attempts++ === 0
+        ? problem(503, 'RESULT_UNKNOWN')
+        : { status: 200, body: { created: 0, updated: 0, deleted: 1 } }
+    }),
+  )
+  const table = await screen.findByRole('table', { name: '注文 の行' })
+  await user.click(within(table).getAllByRole('button', { name: '削除' })[0]!)
+  const searches = () => sent.filter((request) => request.path === '/api/records/search').length
+  const before = searches()
+  await user.click(within(await apply(user)).getByRole('button', { name: '反映する' }))
+
+  expect(await screen.findByText('保存できたか確かめられませんでした')).toBeInstanceOf(HTMLElement)
+  expect(searches()).toBe(before + 1)
+  expect(screen.getByText('未反映: 追加 0・変更 0・削除 1')).toBeInstanceOf(HTMLElement)
+
+  const dialog = await apply(user)
+  expect(within(dialog).getByText(/前の反映が、すでに届いているかもしれません/)).toBeInstanceOf(HTMLElement)
+  await user.click(within(dialog).getByRole('button', { name: '反映する' }))
+  expect(await screen.findByText('追加 0・変更 0・削除 1 を反映しました。')).toBeInstanceOf(HTMLElement)
+  expect(screen.queryByText('保存できたか確かめられませんでした')).toBeNull()
+}, 60_000)
+
+it('時差つきの日時のある表では、どのタイムゾーンで出しているかを伝える（REC-003）', async () => {
+  await open(URL_ORDERS, signedIn(false))
+  expect(await screen.findByText(/^日時は .+（今は [+-]\d{2}:\d{2}）で表示しています。/)).toBeInstanceOf(HTMLElement)
+})
+
+it('ログインしたまま招待のリンクを開いたら、ログアウトしてから登録を続ける（USR-014）', async () => {
+  const user = userEvent.setup()
+  await open(
+    '/register#token=abc123',
+    signedIn(false, ({ path }) => {
+      if (path === '/api/registration/verify')
+        return { status: 200, body: { email: 'jiro@example.com', language: 'ja' } }
+      return path === '/api/auth/session/logout' ? { status: 204 } : undefined
+    }),
+  )
+
+  expect(await screen.findByText(/としてログインしています/)).toBeInstanceOf(HTMLElement)
+  expect(screen.queryByLabelText(/^パスワード/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'ログアウトして続ける' }))
+
+  expect(await screen.findByDisplayValue('jiro@example.com')).toBeInstanceOf(HTMLElement)
+})
+
+const member = (id: number, displayName: string, suspended = false) => ({
+  id,
+  displayName,
+  email: `u${id}@example.com`,
+  suspended,
+})
+
+it('ロールの割り当ての窓に、グループを通して持つ利用者を、外せない形で出す（ROL-003）', async () => {
+  const user = userEvent.setup()
+  await open(
+    '/admin/roles',
+    signedIn(true, ({ path }) => {
+      switch (path) {
+        case '/api/admin/roles':
+          return { status: 200, body: [{ id: 1, name: '営業', users: 1, groups: 1 }] }
+        case '/api/admin/roles/1/assignments':
+          return {
+            status: 200,
+            body: {
+              users: [member(1, '佐藤 花子', true)],
+              groups: [{ id: 9, name: '東京' }],
+              viaGroups: [{ user: member(2, '鈴木 次郎'), groups: ['東京'] }],
+            },
+          }
+        case '/api/admin/user-choices':
+          return { status: 200, body: [member(1, '佐藤 花子', true), member(2, '鈴木 次郎')] }
+        case '/api/admin/groups':
+          return { status: 200, body: [{ id: 9, name: '東京', members: 1, roles: ['営業'] }] }
+        default:
+          return undefined
+      }
+    }),
+  )
+  await user.click(await screen.findByRole('button', { name: /割り当て/ }))
+  const dialog = await screen.findByRole('dialog')
+
+  const via = await within(dialog).findByRole('list', { name: 'グループを通して持つ利用者' })
+  expect(within(via).getByText('u2@example.com（東京）')).toBeInstanceOf(HTMLElement)
+  expect(within(via).queryByRole('button')).toBeNull()
+  expect(within(dialog).getByText('停止中')).toBeInstanceOf(HTMLElement)
+  // 直接の割り当てとグループは外せる
+  expect(within(dialog).getAllByRole('button', { name: '外す' })).toHaveLength(2)
+}, 60_000)

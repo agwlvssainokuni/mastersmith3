@@ -19,7 +19,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router'
 import { call } from '../../../api/client'
-import { toApiError, type ApiError } from '../../../api/problem'
+import { NETWORK, toApiError, type ApiError } from '../../../api/problem'
 import type { CsvImported, Row, RowPage, TableDefinition } from '../../../api/types'
 import { useApi } from '../../../api/useApi'
 import { useWorkspace } from '../../../app/workspace'
@@ -30,10 +30,11 @@ import { LeaveGuard } from '../../../components/LeaveGuard'
 import { Page } from '../../../components/Page'
 import { Pager } from '../../../components/Pager'
 import { ErrorAlert, Loadable, Loading } from '../../../components/Status'
+import { zoneNote } from '../../../components/useDateTime'
 import { ChangeList } from './ChangeList'
 import { ConflictDialog } from './ConflictDialog'
 import { CsvImport } from './CsvImport'
-import { countOf, isBaseRow, NO_EDITS, reduceEdits, rowId, toChanges, type BaseRow } from './edits'
+import { countOf, initialValues, isBaseRow, NO_EDITS, reduceEdits, rowId, toChanges, type BaseRow } from './edits'
 import { nextSort, readFilter, writeFilter, type Filter } from './filter'
 import { FilterPanel } from './FilterPanel'
 import { RecordGrid, SHOWN_ADDED } from './RecordGrid'
@@ -107,6 +108,8 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
   const [edits, dispatch] = useReducer(reduceEdits, NO_EDITS)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [applyError, setApplyError] = useState<ApiError>()
+  /** 前の反映が届いたか分からないままか。追加をもう一度送ると、二重になることがある */
+  const [uncertain, setUncertain] = useState(false)
   /** 反映を断られた回数。変わるたびに、誤りのセルへ移る */
   const [rejections, setRejections] = useState(0)
   const [picking, setPicking] = useState<Picking | null>(null)
@@ -165,6 +168,7 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
         changes,
       })
       dispatch(only === undefined ? { type: 'clear' } : { type: 'revert', id: only })
+      if (only === undefined || count === 1) setUncertain(false)
       toast.show({
         message: only === undefined ? t('records.applied', done) : t('records.rowSaved'),
         variant: 'success',
@@ -176,6 +180,10 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
       const errors = error.problem.rowErrors ?? []
       dispatch({ type: 'reject', ids, errors })
       setApplyError(error)
+      if (isUncertain(error)) {
+        setUncertain(true)
+        rows.reload()
+      }
       // 1行だけのときは、誤りをその窓に出す。どの列にも出せないものは、窓を閉じて知らせる
       if (only !== undefined && errors.some(({ reason }) => reason !== 'ROW_CHANGED')) return
       setRejections((value) => value + 1)
@@ -185,12 +193,15 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
   /** 詳細の窓を閉じる。何も入れなかった新しい行は、残さない */
   const closeDetail = (id: string) => {
     const added = edits.added.find((row) => row.id === id)
-    if (added && Object.keys(added.values).length === 0) dispatch({ type: 'revert', id })
+    const initial = initialValues(columns)
+    if (added && Object.entries(added.values).every(([column, value]) => initial[column] === value)) {
+      dispatch({ type: 'revert', id })
+    }
     setDialog(null)
   }
   const add = () => {
     const id = `new-${++newId.current}`
-    dispatch({ type: 'add', id })
+    dispatch({ type: 'add', id, values: initialValues(columns) })
     setDialog({ detail: id })
   }
 
@@ -244,6 +255,7 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
     definition.create && t('records.cannotCreate', { reason: t(`records.denials.${definition.create}`) }),
     definition.update && t('records.cannotUpdate', { reason: t(`records.denials.${definition.update}`) }),
     definition.delete && t('records.cannotDelete', { reason: t(`records.denials.${definition.delete}`) }),
+    columns.some(({ shown, valueType }) => shown && valueType === 'DATETIME_TZ') && zoneNote(texts.timeZone, t),
   ].filter(Boolean)
   const importable = definition.open === null && !definition.view && (editable || definition.create === null)
 
@@ -368,6 +380,7 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
             changed: edits.updated.size,
             deleted: edits.deleted.size,
           })}
+          {uncertain && <Alert variant="warning">{t('records.maybeApplied')}</Alert>}
         </ConfirmDialog>
       )}
       {dialog === 'discard' && (
@@ -377,6 +390,7 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
           onConfirm={() => {
             dispatch({ type: 'clear' })
             setApplyError(undefined)
+            setUncertain(false)
             return Promise.resolve()
           }}
           onClose={() => setDialog(null)}
@@ -401,6 +415,7 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
           changes={edits.updated.get(detailId)?.values ?? edits.added.find((row) => row.id === detailId)?.values ?? {}}
           problems={problems.get(detailId) ?? []}
           deleted={edits.deleted.has(detailId)}
+          uncertain={uncertain}
           onSet={(column, value, rowBase) => dispatch({ type: 'set', id: detailId, base: rowBase, column, value })}
           onUnset={(column) => dispatch({ type: 'unset', id: detailId, column })}
           onPick={(column, rowBase) => setPicking({ id: detailId, base: rowBase, column })}
@@ -447,6 +462,11 @@ function Records(props: { definition: TableDefinition; onReloadDefinition: () =>
   )
 }
 
+/** 保存できたか分からない終わり方か（REC-023）。応答が届かなかったときと、対象DB の確定の途中で切れたとき */
+function isUncertain({ problem }: ApiError): boolean {
+  return problem.code === NETWORK || problem.code === 'RESULT_UNKNOWN'
+}
+
 /** 反映できなかったことの知らせ。行ごとの理由は、セルと変更の一覧に出す。 */
 function ApplyError(props: { error: ApiError; count: number; onReload: () => void }) {
   const { t } = useTranslation()
@@ -459,6 +479,13 @@ function ApplyError(props: { error: ApiError; count: number; onReload: () => voi
         action={{ label: t('records.reloadDefinition'), onClick: props.onReload }}
       >
         {t('records.outdatedText')}
+      </Alert>
+    )
+  }
+  if (isUncertain(error)) {
+    return (
+      <Alert variant="warning" title={t('records.uncertainTitle')}>
+        {t('records.uncertainText')}
       </Alert>
     )
   }

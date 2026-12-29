@@ -64,11 +64,13 @@ const DAY = 86_400_000
 const seconds = (time: number) => new Date(time).toISOString().slice(0, 19)
 
 /**
- * 利用者のタイムゾーンの日時を、UTC の時点にする（REC-003）。夏時間の終わりに2回ある時刻は、早い方とする。
+ * 利用者のタイムゾーンの日時を、UTC の時点にする（REC-003）。
+ *
+ * @param later 夏時間の終わりに2回ある時刻を、後の方とするか。範囲の終わりで使う
  *
  * 形が違うものと、夏時間の始まりで飛ばされて存在しない時刻は、そのまま返す（サーバーが誤りとして返す）。
  */
-export function toInstant(value: string, timeZone: string): string {
+export function toInstant(value: string, timeZone: string, later = false): string {
   const match = LOCAL_INPUT.exec(value)
   if (!match) return value
   const [, year, month, day, hour, minute, second = '00', fraction = ''] = match
@@ -82,7 +84,34 @@ export function toInstant(value: string, timeZone: string): string {
     number,
   ]
   const valid = [before, after].filter((time) => localOf(time) === wanted)
-  return valid.length === 0 ? value : `${seconds(Math.min(...valid))}${fraction}Z`
+  return valid.length === 0 ? value : `${seconds(later ? Math.max(...valid) : Math.min(...valid))}${fraction}Z`
+}
+
+const two = (value: number) => String(value).padStart(2, '0')
+
+/** その時点の時差。+09:00 の形 */
+export function offsetOf(instant: string, timeZone: string): string {
+  const utc = Date.parse(instant)
+  const local = Date.parse(`${formatInstant(`${seconds(utc)}Z`, timeZone).replace(' ', 'T')}Z`)
+  const minutes = Math.round((local - Math.floor(utc / 1000) * 1000) / 60_000)
+  return `${minutes < 0 ? '-' : '+'}${two(Math.floor(Math.abs(minutes) / 60))}:${two(Math.abs(minutes) % 60)}`
+}
+
+/** 夏時間の終わりに2回ある時刻なら、先と後の時点。1回しか無ければ undefined */
+export function twiceOf(instant: string, timeZone: string): [string, string] | undefined {
+  if (!INSTANT.test(instant)) return undefined
+  const local = formatInstant(instant, timeZone)
+  const [first, second] = [toInstant(local, timeZone), toInstant(local, timeZone, true)]
+  return first === second ? undefined : [first, second]
+}
+
+/** DSL に書いてある日時を、UTC の時点にする。時差を書いていなければ UTC とみなす。読めなければそのまま返す */
+export function writtenInstant(text: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)(\.\d+)?(Z|[+-]\d{2}:\d{2})?$/i.exec(text.trim())
+  if (!match) return text
+  const [, date, time, fraction = '', offset = 'Z'] = match
+  const instant = Date.parse(`${date}T${time}${offset.toUpperCase()}`)
+  return Number.isNaN(instant) ? text : `${seconds(instant)}${fraction}Z`
 }
 
 /** API の形（REC-003）の値を、画面で見せる形にする。知らない形の値は、そのまま出す。 */
@@ -91,7 +120,10 @@ export function formatValue(value: string, type: ValueType, timeZone: string): s
     case 'DATETIME':
       return value.replace(LOCAL, '$1 $2')
     case 'DATETIME_TZ':
-      return formatInstant(value, timeZone)
+      // 2回ある時刻は、どちらかが分かるように時差を付ける
+      return twiceOf(value, timeZone)
+        ? `${formatInstant(value, timeZone)} (${offsetOf(value, timeZone)})`
+        : formatInstant(value, timeZone)
     default:
       return value
   }

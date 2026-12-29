@@ -15,10 +15,11 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import type { SearchOperator } from '../../../api/types'
+import type { SearchOperator, ValueType } from '../../../api/types'
 import { operatorsOf } from '../../../components/operators'
 import { testColumn } from '../../../test/testColumn'
 import {
+  defaultConditions,
   fieldCondition,
   isComplete,
   nextSort,
@@ -125,4 +126,14 @@ it('見出しを押すたびに、昇順・降順・DSL で決めた並びの順
   // はじめから昇順で並んでいる列は、次が降順
   expect(nextSort(null, asc, 'a')).toEqual(desc)
   expect(nextSort(null, desc, 'a')).toEqual(asc)
+})
+
+const at = (valueType: ValueType, defaultValue: string) =>
+  defaultConditions([testColumn('at', { valueType, ...search('EQUALS', defaultValue) })])
+
+it('DSL に書いた日時の初期値は、時差が無ければ UTC とみなす', () => {
+  expect(at('DATETIME_TZ', '2026-12-27T09:30:00')[0]?.values).toEqual(['2026-12-27T09:30:00Z'])
+  expect(at('DATETIME_TZ', '2026-12-27T09:30:00+09:00')[0]?.values).toEqual(['2026-12-27T00:30:00Z'])
+  // 時差の無い列は、書いたとおり
+  expect(at('DATETIME', '2026-12-27T09:30:00')[0]?.values).toEqual(['2026-12-27T09:30:00'])
 })

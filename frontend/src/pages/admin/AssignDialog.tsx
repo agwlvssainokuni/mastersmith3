@@ -32,6 +32,8 @@ export interface Entry {
   note?: string
   /** 名前の前に付ける印（「グループ」など） */
   mark?: string
+  /** 停止中の利用者か */
+  suspended?: boolean
 }
 
 export interface AssignDialogProps {
@@ -50,6 +52,8 @@ export interface AssignDialogProps {
   }
   /** 今入っているもの */
   current: { state: Loaded<unknown>; entries: Entry[] }
+  /** ほかから来ていて、ここでは外せないもの。note に出どころを書く */
+  inherited?: { title: string; entries: Entry[] }
   /** 選べるもの。今入っているものは、ここから除いて出す */
   choices: { state: Loaded<unknown>; entries: Entry[] }
   onAdd: (keys: string[]) => Promise<void>
@@ -60,7 +64,7 @@ export interface AssignDialogProps {
 }
 
 /** 入れる・外すの窓。左に今入っているもの、右に入れられるものを並べる。 */
-export function AssignDialog({ title, texts, current, choices, ...props }: AssignDialogProps) {
+export function AssignDialog({ title, texts, current, inherited, choices, ...props }: AssignDialogProps) {
   const { t } = useTranslation()
   const toast = useToast()
   const [text, setText] = useState('')
@@ -110,10 +114,7 @@ export function AssignDialog({ title, texts, current, choices, ...props }: Assig
                   <ul className="assign-list">
                     {current.entries.map((entry) => (
                       <li key={entry.key}>
-                        <span className="assign-name">
-                          {entry.mark && <Badge variant="secondary">{entry.mark}</Badge>} {entry.name}{' '}
-                          <span className="muted">{entry.note}</span>
-                        </span>
+                        <EntryName entry={entry} />
                         <Button size="sm" variant="ghost" disabled={running} onClick={() => remove(entry)}>
                           {texts.remove}
                         </Button>
@@ -123,6 +124,18 @@ export function AssignDialog({ title, texts, current, choices, ...props }: Assig
                 )
               }
             </Loadable>
+            {inherited && inherited.entries.length > 0 && (
+              <>
+                <h3 className="assign-inherited">{inherited.title}</h3>
+                <ul className="assign-list" aria-label={inherited.title}>
+                  {inherited.entries.map((entry) => (
+                    <li key={entry.key}>
+                      <EntryName entry={entry} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
           <section>
             <h3>{texts.candidates}</h3>
@@ -136,7 +149,12 @@ export function AssignDialog({ title, texts, current, choices, ...props }: Assig
                     {candidates.slice(0, SHOWN).map((entry) => (
                       <li key={entry.key}>
                         <Checkbox
-                          label={[entry.mark && `${entry.mark}:`, entry.name, entry.note && `<${entry.note}>`]
+                          label={[
+                            entry.mark && `${entry.mark}:`,
+                            entry.name,
+                            entry.note && `<${entry.note}>`,
+                            entry.suspended && `(${t('users.suspended')})`,
+                          ]
                             .filter(Boolean)
                             .join(' ')}
                           checked={selected.has(entry.key)}
@@ -159,5 +177,16 @@ export function AssignDialog({ title, texts, current, choices, ...props }: Assig
         </div>
       </div>
     </Modal>
+  )
+}
+
+function EntryName({ entry }: { entry: Entry }) {
+  const { t } = useTranslation()
+  return (
+    <span className="assign-name">
+      {entry.mark && <Badge variant="secondary">{entry.mark}</Badge>} {entry.name}{' '}
+      <span className="muted">{entry.note}</span>{' '}
+      {entry.suspended && <Badge variant="danger">{t('users.suspended')}</Badge>}
+    </span>
   )
 }

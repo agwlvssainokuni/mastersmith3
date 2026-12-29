@@ -144,7 +144,12 @@ export function RolesPage() {
   )
 }
 
-const userEntry = (user: Member): Entry => ({ key: `USER/${user.id}`, name: user.displayName, note: user.email })
+const userEntry = (user: Member): Entry => ({
+  key: `USER/${user.id}`,
+  name: user.displayName,
+  note: user.email,
+  suspended: user.suspended,
+})
 
 const idsOf = (keys: string[], type: 'USER' | 'GROUP') =>
   keys.filter((key) => key.startsWith(`${type}/`)).map((key) => Number(key.slice(type.length + 1)))
@@ -178,6 +183,13 @@ function RoleAssignments({ role, onChanged, onClose }: { role: Role; onChanged: 
       current={{
         state: assigned,
         entries: [...(assigned.latest?.groups ?? []).map(groupEntry), ...(assigned.latest?.users ?? []).map(userEntry)],
+      }}
+      inherited={{
+        title: t('roles.viaGroups'),
+        entries: (assigned.latest?.viaGroups ?? []).map(({ user, groups: names }) => ({
+          ...userEntry(user),
+          note: t('roles.viaGroupsNote', { email: user.email, groups: names.join(', ') }),
+        })),
       }}
       choices={{
         state: users.error ? users : groups.error || groups.latest === undefined ? groups : users,

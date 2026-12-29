@@ -13,7 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { ColumnDefinition } from '../api/types'
+import type { TFunction } from 'i18next'
+import type { ColumnDefinition, ListFormat } from '../api/types'
 
 /** 後ろを空白で埋める、固定長の文字の型 */
 const PADDED = new Set(['bpchar', 'char', 'character', 'nchar'])
@@ -35,4 +36,17 @@ function plain({ valueType, type }: Column, value: string): string {
 export function optionOf(column: Column, value: string): Column['options'][number] | undefined {
   const wanted = plain(column, value)
   return column.options.find((option) => plain(column, option.value) === wanted)
+}
+
+/** 真偽の値の表し方。DSL の list.format で「オン／オフ」にできる。真偽でない値は、そのまま返す */
+export function booleanText(format: ListFormat | null, value: string, t: TFunction): string {
+  const onOff = format === 'BOOLEAN_ON_OFF'
+  if (value === 'true') return t(onOff ? 'common.on' : 'common.yes')
+  if (value === 'false') return t(onOff ? 'common.off' : 'common.no')
+  return value
+}
+
+/** 真偽の列の選択肢 */
+export function booleanChoices({ list }: Pick<ColumnDefinition, 'list'>, t: TFunction) {
+  return ['true', 'false'].map((value) => ({ value, label: booleanText(list.format, value, t) }))
 }

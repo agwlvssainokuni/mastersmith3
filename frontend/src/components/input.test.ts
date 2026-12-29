@@ -31,6 +31,18 @@ it.each([
   expect(fromInput(valueType, text, 'Asia/Tokyo')).toBe(value)
 })
 
+it('文字の列でも、DSL の部品が日付なら日付の欄にする。日付でない値は文字のまま直せる', () => {
+  expect(inputTypeOf('STRING', '2026-12-27', 'date')).toBe('date')
+  expect(inputTypeOf('STRING', null, 'date')).toBe('date')
+  expect(inputTypeOf('STRING', '未定', 'date')).toBe('text')
+  expect(inputTypeOf('STRING', '2026-12-27', 'text')).toBe('text')
+})
+
+it('範囲の終わりでは、2回ある時刻を後の方とする', () => {
+  expect(fromInput('DATETIME_TZ', '2026-11-01T01:30:00', 'America/New_York')).toBe('2026-11-01T05:30:00Z')
+  expect(fromInput('DATETIME_TZ', '2026-11-01T01:30:00', 'America/New_York', true)).toBe('2026-11-01T06:30:00Z')
+})
+
 it('空にした欄は、文字の列だけ空の文字になる', () => {
   expect(fromInput('STRING', '', 'UTC')).toBe('')
   expect(fromInput('STRING', ' a ', 'UTC')).toBe(' a ')

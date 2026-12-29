@@ -35,6 +35,8 @@ export interface RowDetailProps {
   changes: RowValues
   problems: CellProblem[]
   deleted: boolean
+  /** 前の反映が届いたか分からないままか */
+  uncertain: boolean
   onSet: (column: string, value: string | null, base?: BaseRow) => void
   onUnset: (column: string) => void
   onPick: (column: string, base?: BaseRow) => void
@@ -79,6 +81,7 @@ export function RowDetail(props: RowDetailProps) {
       closeLabel={t('common.close')}
       closeOnBackdropClick={false}
     >
+      {props.uncertain && pending && <Alert variant="warning">{t('records.maybeApplied')}</Alert>}
       {general.length > 0 && <Alert variant="danger">{general.map(problemOf).join(' ')}</Alert>}
       {row?.key ? (
         <Loadable state={full}>{(loaded) => <Fields {...props} row={loaded} onTouch={touch} />}</Loadable>

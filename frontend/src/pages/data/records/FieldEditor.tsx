@@ -20,9 +20,10 @@ import { Button, Checkbox, RadioGroup, Select, Switch, Textarea, TextInput } fro
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ColumnDefinition } from '../../../api/types'
-import { fromInput, inputTypeOf, toInput } from '../../../components/input'
+import { fromInput, inputTypeOf, TIME_TZ_EXAMPLE, toInput } from '../../../components/input'
 import { labelText } from '../../../components/labels'
-import { optionOf } from '../../../components/options'
+import { booleanChoices, optionOf } from '../../../components/options'
+import { offsetOf, twiceOf } from '../../../components/value'
 import { ReferenceLabel, referenceText, useReferenceOptions, type ReferenceTarget } from './references'
 
 export interface FieldEditorProps {
@@ -69,16 +70,12 @@ export function FieldEditor(props: FieldEditorProps) {
     return <ChoiceEditor {...props} choices={choices} />
   }
   if (column.valueType === 'BOOLEAN') {
-    // NULL の無い真偽は、DSL の部品（チェックかスイッチ）のまま出せる
-    if (!inline && !column.nullable && value !== null) {
+    // NULL の無い真偽は、DSL の部品（チェックかスイッチ）のまま出せる。まだ入れていないことは、外した形では表せない
+    if (!inline && !column.nullable && value !== null && value !== undefined) {
       const Part = column.formPart === 'switch' ? Switch : Checkbox
       return <Part aria-label={label} checked={value === 'true'} onChange={(on) => onCommit(on ? 'true' : 'false')} />
     }
-    const choices = [
-      { value: 'true', label: t('common.yes') },
-      { value: 'false', label: t('common.no') },
-    ]
-    return <ChoiceEditor {...props} choices={choices} />
+    return <ChoiceEditor {...props} choices={booleanChoices(column, t)} />
   }
   return <TextEditor {...props} />
 }
@@ -167,6 +164,8 @@ function TextEditor(props: FieldEditorProps) {
   const { valueType, secret } = column
   const initial = secret ? '' : toInput(valueType, value, timeZone)
   const [text, setText] = useState(initial)
+  /** 秒の小数を入れるために、日時を文字で書くか */
+  const [written, setWritten] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const done = useRef(false)
   useEffect(() => {
@@ -199,8 +198,13 @@ function TextEditor(props: FieldEditorProps) {
         ? t(value === undefined ? 'records.secret' : 'records.newSecret')
         : value === undefined && !column.required
           ? emptyText(column, t)
-          : undefined
-  const type = secret ? 'password' : inputTypeOf(valueType, value)
+          : valueType === 'TIME_TZ'
+            ? TIME_TZ_EXAMPLE
+            : undefined
+  const suggested = inputTypeOf(valueType, value, column.formPart)
+  const type = secret ? 'password' : written ? 'text' : suggested
+  const fractional = (suggested === 'time' || suggested === 'datetime-local') && column.scale !== 0
+  const twice = !inline && value && valueType === 'DATETIME_TZ' ? twiceOf(value, timeZone) : undefined
   return (
     <div>
       <div
@@ -236,6 +240,20 @@ function TextEditor(props: FieldEditorProps) {
             {t('records.pick')}
           </Button>
         )}
+        {!inline && fractional && !written && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            title={t('records.writeTimeHelp')}
+            onClick={() => {
+              setWritten(true)
+              setText(text.replace('T', ' '))
+            }}
+          >
+            {t('records.writeTime')}
+          </Button>
+        )}
         {valueType === 'STRING' && !secret && value !== '' && text === '' && (
           <Button type="button" size="sm" variant="ghost" onClick={() => finish(() => onCommit(''))}>
             {t('records.setEmpty')}
@@ -247,6 +265,19 @@ function TextEditor(props: FieldEditorProps) {
           </Button>
         )}
       </div>
+      {twice && (
+        <Select
+          aria-label={t('records.twice', { name: label })}
+          value={value === twice[1] ? twice[1] : twice[0]}
+          options={twice.map((instant, index) => ({
+            value: instant,
+            label: t(index === 0 ? 'records.twiceFirst' : 'records.twiceSecond', {
+              offset: offsetOf(instant, timeZone),
+            }),
+          }))}
+          onChange={(next) => onCommit(next)}
+        />
+      )}
       {!inline && column.reference && <ReferenceLabel target={props.target} column={column} value={value} />}
     </div>
   )

@@ -17,6 +17,7 @@
 import type { ColumnDefinition } from '../../../api/types'
 import type { DataGridSort } from '../../../components/DataGrid'
 import { isOperator, valueCount, type Operator } from '../../../components/operators'
+import { writtenInstant } from '../../../components/value'
 
 export interface Condition {
   column: string
@@ -88,9 +89,13 @@ export function splitConditions(columns: ColumnDefinition[], conditions: Conditi
 
 /** DSL の初期値による条件。画面を開いたときに使う */
 export function defaultConditions(columns: ColumnDefinition[]): Condition[] {
-  return searchColumns(columns).flatMap(
-    (column) => (column.search.defaultValue ? fieldCondition(column, [column.search.defaultValue]) : undefined) ?? [],
-  )
+  return searchColumns(columns).flatMap((column) => {
+    const { defaultValue } = column.search
+    if (!defaultValue) return []
+    return (
+      fieldCondition(column, [column.valueType === 'DATETIME_TZ' ? writtenInstant(defaultValue) : defaultValue]) ?? []
+    )
+  })
 }
 
 function parseCondition(text: string): Condition | undefined {

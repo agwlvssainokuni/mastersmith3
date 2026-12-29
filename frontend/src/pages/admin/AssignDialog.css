@@ -45,3 +45,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.assign h3.assign-inherited {
+  margin-top: var(--space-4);
+}

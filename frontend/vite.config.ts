@@ -25,7 +25,10 @@ export default defineConfig({
   server: {
     port: 5173,
     // 画面だけを開発サーバーで動かすときの、API の転送先
-    proxy: { '/api': { target: process.env['MS_API'] ?? 'http://localhost:8080' } },
+    proxy: {
+      '/api': { target: process.env['MS_API'] ?? 'http://localhost:8080' },
+      '/dsl/': { target: process.env['MS_API'] ?? 'http://localhost:8080' },
+    },
   },
   build: {
     // フォントを CSS に埋め込まない（CSP と、キャッシュの効きのため）
