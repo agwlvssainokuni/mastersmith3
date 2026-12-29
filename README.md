@@ -169,8 +169,10 @@ npm --prefix frontend run dev       # 画面（http://localhost:5173。/api は�
 
 ## リリース
 
-1. `gradle.properties` の `version` と、この README の WAR の番号を、出す版（例 `1.0.0`）にしてコミットする
-2. 同じ版のタグ（例 `v1.0.0`）を付けて push する
+1. `gradle.properties` の `version` と、この README の WAR の番号を、出す版（例 `1.0.0`）にする
+2. 画面の版もそろえる（`npm --prefix frontend version 1.0.0 --no-git-tag-version`。`package.json` と `package-lock.json` が変わる）
+3. コミットする
+4. 同じ版のタグ（例 `v1.0.0`）を付けて push する
 
 GitHub Actions がすべての検査を流し、タグと `version` が同じことを確かめてから、WAR と SHA-256 を GitHub Releases に添付します。食い違うか、検査に失敗すると、何も公開しません。
 
