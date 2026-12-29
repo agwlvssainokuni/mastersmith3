@@ -14,9 +14,9 @@
 要るもの: Java 25、つなぐデータベース（MySQL・MariaDB・PostgreSQL）
 
 ```sh
-curl -LO https://github.com/agwlvssainokuni/mastersmith3/releases/download/v0.0.0/mastersmith-0.0.0.war
-curl -LO https://github.com/agwlvssainokuni/mastersmith3/releases/download/v0.0.0/mastersmith-0.0.0.war.sha256
-shasum -a 256 -c mastersmith-0.0.0.war.sha256     # Linux では sha256sum -c
+curl -LO https://github.com/agwlvssainokuni/mastersmith3/releases/download/v0.0.1/mastersmith-0.0.1.war
+curl -LO https://github.com/agwlvssainokuni/mastersmith3/releases/download/v0.0.1/mastersmith-0.0.1.war.sha256
+shasum -a 256 -c mastersmith-0.0.1.war.sha256     # Linux では sha256sum -c
 
 # 設定を書く（初めの1回だけ）。MS_TARGET_ は、業務データの入っているデータベース（例は PostgreSQL）
 cat > .env <<EOF
@@ -36,7 +36,7 @@ EOF
 chmod 600 .env
 
 set -a; . ./.env; set +a
-java -jar mastersmith-0.0.0.war
+java -jar mastersmith-0.0.1.war
 ```
 
 `http://localhost:8080` を開き、`.env` に書いてある管理者でログインします。このあとの用意は、次の「手元で試す」の 1〜3 と同じです。つなぐ先の設定は「自分のデータベースにつなぐ」に、ほかの人にも使ってもらうときの設定は「ほかの人にも使ってもらうとき」にあります。
@@ -59,7 +59,7 @@ sed -e "s|^MS_JWT_SECRET=.*|MS_JWT_SECRET=$(openssl rand -base64 32)|" \
 chmod 600 .env
 
 set -a; . ./.env; set +a
-java -jar backend/build/libs/mastersmith-0.0.0.war
+java -jar backend/build/libs/mastersmith-0.0.1.war
 ```
 
 `http://localhost:8080` を開き、`.env` に書いてある管理者でログインします。内部DB（利用者・DSL・権限・監査の記録）は、起動した場所の `data/` の中に H2 のファイルとしてできます。PostgreSQL を使うときは `MS_DB_URL`・`MS_DB_USERNAME`・`MS_DB_PASSWORD` を指定します。
