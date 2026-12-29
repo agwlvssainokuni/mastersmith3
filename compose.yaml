@@ -1,0 +1,89 @@
+# Copyright 2026 agwlvssainokuni
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# 開発と確かめのための構成。profile を選んで起動する。
+#
+#   docker compose --profile targets up -d    対象DB の見本（PostgreSQL・MySQL・MariaDB）
+#   docker compose --profile internal up -d   内部DB 用の PostgreSQL
+#   docker compose --profile mail up -d       Mailpit（送ったメールを http://localhost:17080 で見る）
+#   docker compose --profile observability up -d  Grafana（トレースと指標を http://localhost:17300 で見る）
+#   docker compose --profile app up -d        アプリ（先に ./gradlew :backend:bootWar と .env の用意が要る）
+#
+# パスワードは手元の見本のためだけのもの。ポートは手元のマシンの中にだけ開く。
+name: mastersmith3
+
+services:
+  target-postgresql:
+    profiles: [targets]
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:17432:5432"]
+    volumes: ["./dev/sample/postgresql.sql:/docker-entrypoint-initdb.d/sample.sql:ro"]
+
+  target-mysql:
+    profiles: [targets]
+    image: mysql:26.10.0
+    environment: &mysql
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    ports: ["127.0.0.1:17306:3306"]
+    volumes: ["./dev/sample/mysql.sql:/docker-entrypoint-initdb.d/sample.sql:ro"]
+
+  target-mariadb:
+    profiles: [targets]
+    image: mariadb:11.8.5
+    environment: *mysql
+    ports: ["127.0.0.1:17307:3306"]
+    volumes: ["./dev/sample/mysql.sql:/docker-entrypoint-initdb.d/sample.sql:ro"]
+
+  internal-postgresql:
+    profiles: [internal]
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: mastersmith
+      POSTGRES_PASSWORD: mastersmith
+      POSTGRES_DB: mastersmith
+    ports: ["127.0.0.1:17433:5432"]
+    volumes: ["internal-db:/var/lib/postgresql"]
+
+  mailpit:
+    profiles: [mail]
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:17025:1025", "127.0.0.1:17080:8025"]
+
+  # OpenTelemetry の受け口（Collector）・Tempo・Prometheus・Grafana が1つに入った、開発用のイメージ
+  observability:
+    profiles: [observability]
+    image: grafana/otel-lgtm:0.40.0
+    ports: ["127.0.0.1:17300:3000", "127.0.0.1:17318:4318"]
+
+  app:
+    profiles: [app]
+    build: .
+    env_file: .env
+    environment:
+      MS_DB_URL: jdbc:h2:file:/data/mastersmith
+      # .env で待ち受けを手元だけにしていても、コンテナの外から届くようにする（外に開くかは下の ports で決まる）
+      SERVER_ADDRESS: 0.0.0.0
+    ports: ["127.0.0.1:8083:8080"]
+    volumes: ["app-data:/data"]
+
+volumes:
+  internal-db:
+  app-data:

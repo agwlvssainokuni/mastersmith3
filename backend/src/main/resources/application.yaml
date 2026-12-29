@@ -1,0 +1,133 @@
+# Copyright 2026 agwlvssainokuni
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+spring:
+  application:
+    name: mastersmith
+  main:
+    banner-mode: "off"
+  datasource:
+    url: ${MS_DB_URL:jdbc:h2:file:./data/mastersmith}
+    username: ${MS_DB_USERNAME:sa}
+    password: ${MS_DB_PASSWORD:}
+    hikari:
+      pool-name: internal-db
+      # 監査は業務と別の接続で書くため、同時の要求の2倍を目安にする
+      maximum-pool-size: 20
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      # 権限の取込のような、多くの行をまとめて書く
+      hibernate.jdbc.batch_size: 100
+      # DB の文言には、重なった値（メールアドレスなど）が入る。想定外の失敗は、例外としてログに残る
+      hibernate.jdbc.log.errors: false
+      hibernate.jdbc.log.warnings: false
+  messages:
+    basename: i18n/messages
+    fallback-to-system-locale: false
+  web:
+    resources:
+      add-mappings: false
+  cache:
+    type: caffeine
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: ${MS_FORWARD_HEADERS_STRATEGY:none}
+  error:
+    whitelabel:
+      enabled: false
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/json,application/problem+json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: false
+  # 外への送り出しは、MS_OTLP_ENDPOINT を設定したときだけ有効になる（PLT-032。TelemetryEnvironment）
+  tracing:
+    export:
+      enabled: false
+    sampling:
+      probability: 1.0
+  logging:
+    export:
+      enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  observations:
+    enable:
+      # フィルターごとの細かい記録で、トレースが読みにくくなる
+      spring.security: false
+
+ms:
+  base-url: ${MS_BASE_URL:http://localhost:8080}
+  auth:
+    jwt-secret: ${MS_JWT_SECRET:}
+    access-token-ttl: ${MS_ACCESS_TOKEN_TTL:10m}
+    refresh-token-ttl: ${MS_REFRESH_TOKEN_TTL:24h}
+    password-min-length: ${MS_PASSWORD_MIN_LENGTH:12}
+    lock-threshold: ${MS_LOGIN_LOCK_THRESHOLD:5}
+    lock-duration: ${MS_LOGIN_LOCK_DURATION:15m}
+    requests-per-minute: ${MS_AUTH_REQUESTS_PER_MINUTE:20}
+    initial-admin-email: ${MS_INITIAL_ADMIN_EMAIL:}
+    initial-admin-password: ${MS_INITIAL_ADMIN_PASSWORD:}
+  account:
+    invitation-validity: ${MS_INVITATION_VALIDITY:24h}
+    password-reset-validity: ${MS_PASSWORD_RESET_VALIDITY:1h}
+  mail:
+    host: ${MS_SMTP_HOST:}
+    port: ${MS_SMTP_PORT:25}
+    username: ${MS_SMTP_USERNAME:}
+    password: ${MS_SMTP_PASSWORD:}
+    starttls: ${MS_SMTP_STARTTLS:false}
+    from: ${MS_MAIL_FROM:}
+  target:
+    type: ${MS_TARGET_TYPE:}
+    host: ${MS_TARGET_HOST:}
+    port: ${MS_TARGET_PORT:}
+    database: ${MS_TARGET_DATABASE:}
+    schema: ${MS_TARGET_SCHEMA:}
+    username: ${MS_TARGET_USERNAME:}
+    password: ${MS_TARGET_PASSWORD:}
+    write-username: ${MS_TARGET_WRITE_USERNAME:}
+    write-password: ${MS_TARGET_WRITE_PASSWORD:}
+    parameters: ${MS_TARGET_PARAMETERS:}
+    statement-timeout: ${MS_TARGET_STATEMENT_TIMEOUT:30s}
+    pool-size: ${MS_TARGET_POOL_SIZE:10}
+    write-pool-size: ${MS_TARGET_WRITE_POOL_SIZE:5}
+  dsl:
+    max-size: ${MS_DSL_MAX_SIZE:10MB}
+    history-limit: ${MS_DSL_HISTORY_LIMIT:20}
+  records:
+    max-changes: ${MS_RECORDS_MAX_CHANGES:1000}
+  csv:
+    max-export-rows: ${MS_CSV_MAX_EXPORT_ROWS:100000}
+    max-import-size: ${MS_CSV_MAX_IMPORT_SIZE:5MB}
+  audit:
+    bulk-access-threshold: ${MS_BULK_ACCESS_THRESHOLD:100}

@@ -1,0 +1,3 @@
+org.springframework.context.ApplicationContextInitializer=cherry.mastersmith.common.config.InternalDatabaseGuard
+org.springframework.boot.EnvironmentPostProcessor=cherry.mastersmith.common.config.TelemetryEnvironment
+org.springframework.boot.diagnostics.FailureAnalyzer=cherry.mastersmith.common.config.SettingFailureAnalyzer
