@@ -76,6 +76,8 @@ services:
     env_file: .env
     environment:
       MS_DB_URL: jdbc:h2:file:/data/mastersmith
+      # メールのリンクに使う URL。下の ports に合わせる
+      MS_BASE_URL: ${MS_BASE_URL:-http://localhost:8083}
       # .env で待ち受けを手元だけにしていても、コンテナの外から届くようにする（外に開くかは下の ports で決まる）
       SERVER_ADDRESS: 0.0.0.0
     ports: ["127.0.0.1:8083:8080"]
