@@ -139,7 +139,7 @@ public final class TargetServer {
             "BINARY_VALUE", "X'0102'");
 
     private static final Supplier<TargetServer> POSTGRESQL = once(() -> {
-        var container = new PostgreSQLContainer("postgres:18.7").withDatabaseName("app");
+        var container = new PostgreSQLContainer("postgres:19.0").withDatabaseName("app");
         return start(Product.POSTGRESQL, container, 5432, "", POSTGRESQL_TOKENS);
     });
     private static final Supplier<TargetServer> MYSQL = once(() -> {
@@ -155,7 +155,7 @@ public final class TargetServer {
                 MYSQL_TOKENS);
     });
     private static final Supplier<TargetServer> MARIADB = once(() -> {
-        var container = new MariaDBContainer("mariadb:11.8.10")
+        var container = new MariaDBContainer("mariadb:12.3.4")
                 .withDatabaseName("sales")
                 .withUsername("root")
                 .withPassword("test");

@@ -39,7 +39,7 @@ const server = spawn(
     ...mount('../../dev/sample/postgresql.sql', '1-sample.sql'),
     ...mount('seed.sql', '2-seed.sql'),
     // compose.yaml と同じ版にそろえる
-    'postgres:18.7',
+    'postgres:19.0',
   ],
   { stdio: ['ignore', 'ignore', 'inherit'] },
 )

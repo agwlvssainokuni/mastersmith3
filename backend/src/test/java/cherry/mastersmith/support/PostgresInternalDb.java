@@ -27,6 +27,6 @@ public class PostgresInternalDb {
     @Bean
     @ServiceConnection
     PostgreSQLContainer internalDatabase() {
-        return new PostgreSQLContainer("postgres:18.7");
+        return new PostgreSQLContainer("postgres:19.0");
     }
 }

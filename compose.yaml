@@ -26,7 +26,7 @@ name: mastersmith3
 services:
   target-postgresql:
     profiles: [targets]
-    image: postgres:18.7
+    image: postgres:19.0
     environment:
       POSTGRES_PASSWORD: root
       POSTGRES_DB: sample
@@ -44,19 +44,20 @@ services:
 
   target-mariadb:
     profiles: [targets]
-    image: mariadb:11.8.10
+    image: mariadb:12.3.4
     environment: *mysql
     ports: ["127.0.0.1:17307:3306"]
     volumes: ["./dev/sample/mysql.sql:/docker-entrypoint-initdb.d/sample.sql:ro"]
 
   internal-postgresql:
     profiles: [internal]
-    image: postgres:18.7
+    image: postgres:19.0
     environment:
       POSTGRES_USER: mastersmith
       POSTGRES_PASSWORD: mastersmith
       POSTGRES_DB: mastersmith
     ports: ["127.0.0.1:17433:5432"]
+    # データは系ごとの場所（18/docker・19/docker）に置かれる。系を上げると空で始まるので、要るデータは先に pg_dump で出しておく
     volumes: ["internal-db:/var/lib/postgresql"]
 
   mailpit:
