@@ -45,7 +45,7 @@ abstract class SchemaReaderTest extends cherry.mastersmith.support.ApiTest {
     }
 
     @Test
-    void 構造を読める() throws SQLException {
+    void 構造を読める() {
         TargetSchema schema = reader.read();
         boolean postgresql = database.product() == Product.POSTGRESQL;
 
@@ -66,7 +66,7 @@ abstract class SchemaReaderTest extends cherry.mastersmith.support.ApiTest {
         TargetTable customers = schema.table("customers").orElseThrow();
         assertThat(customers.comment()).isEqualTo("取引先");
         assertThat(customers.column("code").orElseThrow())
-                .isEqualTo(new TargetColumn("code", "varchar", 10, null, null, false, false, false, "取引先コード"));
+                .isEqualTo(new TargetColumn("code", "varchar", 10, null, false, null, false, false, false, "取引先コード"));
         assertThat(schema.table("order_items").orElseThrow().primaryKey()).containsExactly("order_id", "line_no");
         assertThat(schema.table("item_notes").orElseThrow().foreignKeys())
                 .containsExactly(
@@ -85,9 +85,10 @@ abstract class SchemaReaderTest extends cherry.mastersmith.support.ApiTest {
         assertThat(column(schema, "typed", "dec").scale()).isEqualTo(5);
         assertThat(column(schema, "typed", "small").type()).isEqualTo(postgresql ? "int4" : "smallint unsigned");
         assertThat(column(schema, "typed", "flag").singleBoolean()).isEqualTo(!postgresql);
-        // 秒の小数の桁は、DB の既定（PostgreSQL は 6、ほかは 0）と違うときだけ
-        assertThat(column(schema, "typed", "dt").precision()).isEqualTo(postgresql ? null : 6);
+        // 秒の小数の桁は、DB の既定は、PostgreSQL が 6、ほかが 0
+        assertThat(column(schema, "typed", "dt").usualPrecision()).isEqualTo(postgresql);
         assertThat(column(schema, "typed", "dt3").precision()).isEqualTo(3);
+        assertThat(column(schema, "typed", "dt3").usualPrecision()).isFalse();
         assertThat(column(schema, "typed", "d").precision()).isNull();
     }
 

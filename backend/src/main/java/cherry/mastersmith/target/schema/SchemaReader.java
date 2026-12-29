@@ -17,6 +17,7 @@ package cherry.mastersmith.target.schema;
 
 import cherry.mastersmith.target.Deadline;
 import cherry.mastersmith.target.TargetDatabase;
+import cherry.mastersmith.target.TargetErrors;
 import cherry.mastersmith.target.dialect.Dialect;
 import cherry.mastersmith.target.schema.TargetSchema.TargetColumn;
 import cherry.mastersmith.target.schema.TargetSchema.TargetForeignKey;
@@ -51,9 +52,14 @@ public class SchemaReader {
         this.database = database;
     }
 
-    public TargetSchema read() throws SQLException {
+    /** @throws cherry.mastersmith.common.error.ApiException 設定が無いか、読めないとき */
+    public TargetSchema read() {
         String schema = database.schema();
-        return database.read(connection -> new Reading(connection, schema).read());
+        try {
+            return database.read(connection -> new Reading(connection, schema).read());
+        } catch (SQLException e) {
+            throw TargetErrors.of(e);
+        }
     }
 
     @FunctionalInterface
@@ -137,15 +143,15 @@ public class SchemaReader {
             Integer precision = integer(rs, 5);
             if (type.equalsIgnoreCase("date") || type.toLowerCase(Locale.ROOT).startsWith("interval")) {
                 precision = null;
-            } else if (TEMPORAL.matcher(type).matches()
-                    && Integer.valueOf(dialect.defaultFractionDigits()).equals(precision)) {
-                precision = null;
             }
+            boolean usual = TEMPORAL.matcher(type).matches()
+                    && Integer.valueOf(dialect.defaultFractionDigits()).equals(precision);
             return new TargetColumn(
                     rs.getString(2),
                     type,
                     integer(rs, 4),
                     precision,
+                    usual,
                     integer(rs, 6),
                     rs.getInt(7) == 1,
                     rs.getInt(8) == 1,

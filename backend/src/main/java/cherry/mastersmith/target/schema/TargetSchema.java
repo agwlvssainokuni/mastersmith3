@@ -44,7 +44,8 @@ public record TargetSchema(String name, List<TargetTable> tables) {
     /**
      * @param type 型の名前。符号なしの整数は {@code int unsigned} の形
      * @param length 文字の長さ。制限が無いか、整数に収まらなければ null
-     * @param precision 数の桁。日時では、秒の小数の桁が DB の既定と違うときだけ、その桁
+     * @param precision 数の桁。日時では、秒の小数の桁
+     * @param usualPrecision 日時の列で、秒の小数の桁が DB の既定と同じか
      * @param filledByDatabase 値を書かなくても、既定値・自動採番・計算で DB が決めるか
      * @param singleBoolean {@code tinyint(1)} か（MySQL・MariaDB）
      */
@@ -53,6 +54,7 @@ public record TargetSchema(String name, List<TargetTable> tables) {
             String type,
             Integer length,
             Integer precision,
+            boolean usualPrecision,
             Integer scale,
             boolean nullable,
             boolean filledByDatabase,

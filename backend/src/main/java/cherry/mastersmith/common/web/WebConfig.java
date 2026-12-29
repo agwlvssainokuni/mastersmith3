@@ -54,6 +54,10 @@ class WebConfig implements WebMvcConfigurer {
                 .addResourceLocations("classpath:/static/assets/")
                 .setCacheControl(
                         CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
+        // DSL の書式。エディターでの補完に使えるよう、ログインなしで取り出せる（DSL-001）
+        registry.addResourceHandler("/dsl/**")
+                .addResourceLocations("classpath:/dsl/")
+                .setCacheControl(CacheControl.noCache());
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/")
                 .setCacheControl(CacheControl.noCache())
