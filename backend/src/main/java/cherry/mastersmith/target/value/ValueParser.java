@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.OffsetTime;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -46,6 +47,9 @@ public final class ValueParser {
     private static final Pattern UUID_FORM = Pattern.compile("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
     private static final Pattern YEAR = Pattern.compile("[0-9]{4}-.*");
 
+    /** 時刻の後ろの時差 */
+    private static final Pattern OFFSET = Pattern.compile("(Z|[+-][0-9]{2}:[0-9]{2})$");
+
     private ValueParser() {}
 
     /** 空の文字は、文字の列ならそのまま、ほかの型なら NULL とする（REC-022）。 */
@@ -59,9 +63,19 @@ public final class ValueParser {
             case DECIMAL -> decimal(column, text);
             case BOOLEAN -> text.equals("true") || text.equals("false") ? valid(Boolean.valueOf(text)) : invalid();
             case UUID -> UUID_FORM.matcher(text).matches() ? valid(UUID.fromString(text)) : invalid();
-            case DATE, TIME, DATETIME, DATETIME_TZ -> temporal(column, text);
+            case DATE, TIME, DATETIME, DATETIME_TZ, TIME_TZ -> temporal(column, text);
             case BINARY, OTHER -> new Result(null, FieldError.NOT_ALLOWED);
         };
+    }
+
+    /**
+     * 行を指す主キーの値。入力はできない型（列挙型など）でも、値の一致で比べられれば、読んだ文字のままで行を指せる。
+     */
+    public static Result parseKey(ColumnType column, String text) {
+        if (column.valueType() != ValueType.OTHER || !column.comparable() || text == null) {
+            return parse(column, text);
+        }
+        return text.indexOf('\0') >= 0 ? new Result(null, FieldError.INVALID_CHARACTER) : valid(text);
     }
 
     private static Result valid(Object value) {
@@ -110,7 +124,7 @@ public final class ValueParser {
     }
 
     private static Result temporal(ColumnType column, String text) {
-        boolean hasDate = column.valueType() != ValueType.TIME;
+        boolean hasDate = column.valueType() != ValueType.TIME && column.valueType() != ValueType.TIME_TZ;
         if (hasDate && !YEAR.matcher(text).matches()) {
             return invalid();
         }
@@ -118,6 +132,8 @@ public final class ValueParser {
             Object value = switch (column.valueType()) {
                 case DATE -> LocalDate.parse(text);
                 case TIME -> LocalTime.parse(text);
+                // 時差を書いていなければ、UTC とみなす
+                case TIME_TZ -> OffsetTime.parse(OFFSET.matcher(text).find() ? text : text + "Z");
                 case DATETIME -> LocalDateTime.parse(text.replace(' ', 'T'));
                 default -> OffsetDateTime.parse(text.replace(' ', 'T'));
             };

@@ -115,7 +115,7 @@ public record TableAccess(
         }
         return table.primaryKey().stream()
                         .map(key -> type(table.columns().get(key), dialect))
-                        .allMatch(type -> type.comparable() && type.valueType().isEditable())
+                        .allMatch(ColumnType::comparable)
                 ? null
                 : Denial.PRIMARY_KEY_NOT_COMPARABLE;
     }

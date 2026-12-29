@@ -38,6 +38,7 @@
 - 32 バイトの乱数です。内部DB には SHA-256 のハッシュだけを保存します。有効期間は `MS_REFRESH_TOKEN_TTL`（既定 24 時間）です。
 - Cookie（`ms_refresh`）で渡します。属性は `HttpOnly`・`Secure`・`SameSite=Strict`・`Path=/api/auth/session` です。
 - ログインのたびに新しい系列を作ります。同じ利用者が複数の端末で同時にログインできます。
+- 期限が切れて 7 日たったものは、1日に1回消します。
 
 ### AUT-012 更新 `POST /api/auth/session/refresh`
 

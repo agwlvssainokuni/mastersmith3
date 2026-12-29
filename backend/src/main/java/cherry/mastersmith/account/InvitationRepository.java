@@ -18,6 +18,7 @@ package cherry.mastersmith.account;
 import cherry.mastersmith.account.Invitation.MailStatus;
 import cherry.mastersmith.account.Invitation.Status;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,4 +49,8 @@ interface InvitationRepository extends JpaRepository<Invitation, Long> {
     @Modifying
     @Query("update Invitation i set i.mailStatus = :mailStatus where i.id = :id and i.tokenHash = :tokenHash")
     void setMailStatus(Long id, String tokenHash, MailStatus mailStatus);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Invitation i where i.pendingEmail is null and i.expiresAt < :before")
+    int deleteFinished(Instant before);
 }

@@ -25,6 +25,7 @@ import com.icegreen.greenmail.util.ServerSetup;
 import jakarta.mail.Message;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.Cookie;
 import java.io.IOException;
@@ -44,6 +45,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -74,9 +76,13 @@ class AccountTest extends ApiTest {
         registry.add("ms.mail.host", () -> "127.0.0.1");
         registry.add("ms.mail.port", SMTP::getPort);
         registry.add("ms.mail.from", () -> "noreply@example.com");
+        registry.add("ms.mail.from-name", () -> "業務の管理");
     }
 
     private String admin;
+
+    @Autowired
+    private InvitationCleanup cleanup;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -147,6 +153,8 @@ class AccountTest extends ApiTest {
         assertThat(invited).hasStatus(201);
         assertThat(body(invited)).isEqualTo("{\"mailSent\":true}");
         assertThat(lastMail().getSubject()).isEqualTo("MasterSmith への招待");
+        assertThat(lastMail().getFrom()[0]).isEqualTo(new InternetAddress("noreply@example.com", "業務の管理"));
+        assertThat(((InternetAddress) lastMail().getFrom()[0]).getPersonal()).isEqualTo("業務の管理");
         assertThat(lastMail().getRecipients(Message.RecipientType.TO)[0]).hasToString("hanako@example.com");
         assertThat(text(lastMail()))
                 .contains("https://ms.example.com/register#token=", "24 時間", "admin さん")
@@ -174,6 +182,23 @@ class AccountTest extends ApiTest {
         assertThat(verify(token)).hasStatus(404);
         assertThat(users.count()).isEqualTo(2);
         assertThat(reasons("REGISTRATION_COMPLETED")).containsExactly("ALREADY_USED", "ALREADY_USED");
+    }
+
+    @Test
+    void 終わった招待は_しばらくして消し_招待中のものは残す() throws Exception {
+        invite("hanako@example.com", "ja");
+        assertThat(register(tokenInLastMail())).hasStatus(204);
+        invite("jiro@example.com", "ja");
+
+        clock.advance(Duration.ofDays(90));
+        cleanup.run();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM invitations", Integer.class))
+                .isEqualTo(2);
+
+        clock.advance(Duration.ofDays(2));
+        cleanup.run();
+        assertThat(jdbc.queryForList("SELECT email FROM invitations", String.class))
+                .containsExactly("jiro@example.com");
     }
 
     @Test

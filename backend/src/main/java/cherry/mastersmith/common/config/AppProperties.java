@@ -111,7 +111,15 @@ public record AppProperties(
     }
 
     /** メールの送信。host が空なら送れない（招待と再設定の依頼は 503 になる）。 */
-    public record Mail(String host, int port, String username, String password, boolean starttls, String from) {
+    public record Mail(
+            String host,
+            int port,
+            String username,
+            String password,
+            boolean starttls,
+            boolean ssl,
+            String from,
+            String fromName) {
 
         public Mail {
             if (host != null && !host.isBlank()) {
@@ -119,6 +127,10 @@ public record AppProperties(
                 require(
                         from != null && from.matches("[^\\s@<>]+@[^\\s@<>]+"),
                         "MS_SMTP_HOST を設定したときは、MS_MAIL_FROM に差出人のメールアドレスを設定してください");
+                require(!(starttls && ssl), "MS_SMTP_STARTTLS と MS_SMTP_SSL は、どちらか片方だけを true にしてください");
+                require(
+                        fromName != null && fromName.codePoints().noneMatch(Character::isISOControl),
+                        "MS_MAIL_FROM_NAME に改行などの制御文字は使えません");
             }
         }
 

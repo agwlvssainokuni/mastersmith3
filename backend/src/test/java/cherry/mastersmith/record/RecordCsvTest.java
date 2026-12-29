@@ -38,15 +38,15 @@ abstract class RecordCsvTest extends RecordTest {
         return records("export", table, options);
     }
 
-    private byte[] exported(String table) {
+    byte[] exported(String table) {
         return exportCsv(table, Map.of()).getResponse().getContentAsByteArray();
     }
 
-    private MvcTestResult importCsv(String table, String content) {
+    MvcTestResult importCsv(String table, String content) {
         return importCsv(table, content.getBytes(StandardCharsets.UTF_8));
     }
 
-    private MvcTestResult importCsv(String table, byte[] content) {
+    MvcTestResult importCsv(String table, byte[] content) {
         return importCsv(table, content, read(definition(table), "$.version"));
     }
 
@@ -58,7 +58,7 @@ abstract class RecordCsvTest extends RecordTest {
                 Map.of("schema", "sales", "table", table, "definitionVersion", version));
     }
 
-    private void assertImported(MvcTestResult result, int added, int changed, int unchanged) {
+    void assertImported(MvcTestResult result, int added, int changed, int unchanged) {
         assertThat(result).as(body(result)).hasStatusOk();
         assertThat(List.of(
                         value(result, "$.added.length()"),
@@ -304,7 +304,29 @@ abstract class RecordCsvTest extends RecordTest {
 
     @Tag("container")
     @ContextConfiguration(initializers = TargetServer.UsePostgreSql.class)
-    static class PostgreSqlTest extends RecordCsvTest {}
+    static class PostgreSqlTest extends RecordCsvTest {
+
+        @Test
+        void 入力できない型の主キーでも_行を見つけて変えられる() {
+            target.execute("DROP TABLE IF EXISTS \"sales\".\"e_level\"", "DROP TYPE IF EXISTS \"sales\".\"level\"");
+            createTables(
+                    List.of("e_level"),
+                    "CREATE TYPE \"sales\".\"level\" AS ENUM ('low', 'high')",
+                    "CREATE TABLE \"sales\".\"e_level\" (\"level\" \"sales\".\"level\" PRIMARY KEY, \"opens\" TIMETZ)",
+                    "INSERT INTO \"sales\".\"e_level\" VALUES ('low', '09:30:00+09')",
+                    "INSERT INTO \"sales\".\"e_level\" VALUES ('high', NULL)");
+            useDsl();
+            grantAll();
+            assertImported(importCsv("e_level", exported("e_level")), 0, 0, 2);
+
+            MvcTestResult result = importCsv("e_level", "level,opens\nlow,09:30\nhigh,\n");
+
+            assertImported(result, 0, 1, 1);
+            assertThat(value(result, "$.changed[0].values.opens")).isEqualTo("09:30:00+00:00");
+            // 型に無い値は、対象DB が読めない
+            assertThat(importCsv("e_level", "level,opens\nmiddle,09:30\n")).hasStatus(400);
+        }
+    }
 
     @Tag("container")
     @ContextConfiguration(initializers = TargetServer.UseMySql.class)

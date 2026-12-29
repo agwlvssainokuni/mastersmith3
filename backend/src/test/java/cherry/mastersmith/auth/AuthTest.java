@@ -21,6 +21,7 @@ import cherry.mastersmith.support.ApiTest;
 import cherry.mastersmith.user.User;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -62,6 +63,9 @@ class AuthTest extends ApiTest {
     private static String cookieOf(MvcTestResult result) {
         return result.getResponse().getCookie(SessionResponses.COOKIE).getValue();
     }
+
+    @Autowired
+    private RefreshTokenCleanup cleanup;
 
     @Test
     void ログインすると_トークンと_利用者と_Cookie_が返る() {
@@ -280,6 +284,21 @@ class AuthTest extends ApiTest {
 
         clock.advance(Duration.ofHours(24));
         assertThat(refresh(token)).hasStatus(401);
+
+        // 切れたトークンは、しばらくして消す
+        cleanup.run();
+        assertThat(tokenCount()).isEqualTo(1);
+        clock.advance(Duration.ofDays(8));
+        login(EMAIL, PASSWORD);
+        cleanup.run();
+        assertThat(tokenCount()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT MIN(issued_at) FROM refresh_tokens", OffsetDateTime.class)
+                        .toInstant())
+                .isEqualTo(clock.instant());
+    }
+
+    private Integer tokenCount() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM refresh_tokens", Integer.class);
     }
 
     @Test

@@ -25,6 +25,8 @@ public enum ValueType {
     TIME(true),
     DATETIME(true),
     DATETIME_TZ(true),
+    /** 時差つきの時刻（PostgreSQL だけ）。UTC に直さず、入っている時差のまま扱う */
+    TIME_TZ(true),
     UUID(true),
     /** 値を読まない */
     BINARY(false),

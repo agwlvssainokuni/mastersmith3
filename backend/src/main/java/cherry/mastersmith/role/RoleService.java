@@ -43,7 +43,11 @@ class RoleService {
 
     record GroupRef(long id, String name) {}
 
-    record AssignmentsView(List<MemberView> users, List<GroupRef> groups) {}
+    /** グループを通してロールを持つ利用者。@param groups 通しているグループの名前 */
+    record ViaGroup(MemberView user, List<String> groups) {}
+
+    /** @param viaGroups 割り当てたグループに入っている利用者。直接の割り当てもある人を含む */
+    record AssignmentsView(List<MemberView> users, List<GroupRef> groups, List<ViaGroup> viaGroups) {}
 
     /** 利用者が持つロール。@param direct 直接の割り当てがあるか @param groups 通しているグループの名前 */
     record HeldRole(long id, String name, boolean direct, List<String> groups) {}
@@ -53,6 +57,7 @@ class RoleService {
     private final RolePermissionRepository permissions;
     private final WorkRoleRepository workRoles;
     private final UserGroupRepository groups;
+    private final UserGroupMemberRepository members;
     private final UserRepository users;
     private final CacheRevision cacheRevision;
     private final AuditService audit;
@@ -63,6 +68,7 @@ class RoleService {
             RolePermissionRepository permissions,
             WorkRoleRepository workRoles,
             UserGroupRepository groups,
+            UserGroupMemberRepository members,
             UserRepository users,
             CacheRevision cacheRevision,
             AuditService audit) {
@@ -71,6 +77,7 @@ class RoleService {
         this.permissions = permissions;
         this.workRoles = workRoles;
         this.groups = groups;
+        this.members = members;
         this.users = users;
         this.cacheRevision = cacheRevision;
         this.audit = audit;
@@ -180,14 +187,31 @@ class RoleService {
                         Collectors.mapping(assignment -> assignment.getId().subjectId(), Collectors.toSet())));
         Set<Long> userIds = ids.getOrDefault(SubjectType.USER, Set.of());
         Set<Long> groupIds = ids.getOrDefault(SubjectType.GROUP, Set.of());
+        List<User> allUsers = users.findAllByOrderByDisplayNameAscIdAsc();
+        List<UserGroup> assigned = groups.findAllByOrderByNameKeyAsc().stream()
+                .filter(group -> groupIds.contains(group.getId()))
+                .toList();
+        Map<Long, Set<Long>> groupsOfUser = members.findByIdGroupIdIn(groupIds).stream()
+                .collect(Collectors.groupingBy(
+                        member -> member.getId().userId(),
+                        Collectors.mapping(member -> member.getId().groupId(), Collectors.toSet())));
         return new AssignmentsView(
-                users.findAllByOrderByDisplayNameAscIdAsc().stream()
+                allUsers.stream()
                         .filter(user -> userIds.contains(user.getId()))
                         .map(MemberView::of)
                         .toList(),
-                groups.findAllByOrderByNameKeyAsc().stream()
-                        .filter(group -> groupIds.contains(group.getId()))
+                assigned.stream()
                         .map(group -> new GroupRef(group.getId(), group.getName()))
+                        .toList(),
+                allUsers.stream()
+                        .filter(user -> groupsOfUser.containsKey(user.getId()))
+                        .map(user -> new ViaGroup(
+                                MemberView.of(user),
+                                assigned.stream()
+                                        .filter(group ->
+                                                groupsOfUser.get(user.getId()).contains(group.getId()))
+                                        .map(UserGroup::getName)
+                                        .toList()))
                         .toList());
     }
 

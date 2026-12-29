@@ -126,6 +126,7 @@ public class PostgreSqlDialect implements Dialect {
             case "time", "time without time zone" -> ValueType.TIME;
             case "timestamp", "timestamp without time zone" -> ValueType.DATETIME;
             case "timestamptz", "timestamp with time zone" -> ValueType.DATETIME_TZ;
+            case "timetz", "time with time zone" -> ValueType.TIME_TZ;
             case "uuid" -> ValueType.UUID;
             case "bytea" -> ValueType.BINARY;
             default -> ValueType.OTHER;

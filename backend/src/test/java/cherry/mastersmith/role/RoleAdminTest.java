@@ -143,6 +143,8 @@ class RoleAdminTest extends ApiTest {
         MvcTestResult assignments = get(ROLES + "/" + role + "/assignments", admin);
         assertThat(value(assignments, "$.users[*].email")).isEqualTo(List.of("taro@example.com"));
         assertThat(value(assignments, "$.groups[*].name")).isEqualTo(List.of("東京"));
+        assertThat(value(assignments, "$.viaGroups[*].user.email")).isEqualTo(List.of("taro@example.com"));
+        assertThat(value(assignments, "$.viaGroups[*].groups[*]")).isEqualTo(List.of("東京"));
         assertThat(value(get("/api/admin/groups", admin), "$[0].roles")).isEqualTo(List.of("営業", "経理"));
         assertThat(value(delete("/api/admin/groups/" + group, admin), "$.roles"))
                 .isEqualTo(2);

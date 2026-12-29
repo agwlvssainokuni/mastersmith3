@@ -47,7 +47,7 @@ record RecordKey(Map<String, Object> values) {
         }
         Map<String, Object> values = new LinkedHashMap<>();
         for (RecordColumn column : table.primaryKey()) {
-            ValueParser.Result parsed = ValueParser.parse(column.type(), key.get(column.name()));
+            ValueParser.Result parsed = ValueParser.parseKey(column.type(), key.get(column.name()));
             if (parsed.value() == null) {
                 errors.add(new FieldError(
                         "key." + column.name(), parsed.reason() == null ? FieldError.REQUIRED : parsed.reason()));

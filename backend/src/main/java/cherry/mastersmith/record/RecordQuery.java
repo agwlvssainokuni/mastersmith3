@@ -20,6 +20,8 @@ import cherry.mastersmith.common.error.FieldError;
 import cherry.mastersmith.target.ValueType;
 import cherry.mastersmith.target.dialect.Dialect;
 import cherry.mastersmith.target.value.ValueParser;
+import java.time.OffsetTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -69,7 +71,7 @@ record RecordQuery(List<Condition> conditions, List<Sort> sort) {
     /** 大小を比べられる型か */
     static boolean isOrdered(ValueType type) {
         return switch (type) {
-            case INTEGER, DECIMAL, DATE, TIME, DATETIME, DATETIME_TZ -> true;
+            case INTEGER, DECIMAL, DATE, TIME, DATETIME, DATETIME_TZ, TIME_TZ -> true;
             case STRING, BOOLEAN, UUID, BINARY, OTHER -> false;
         };
     }
@@ -145,7 +147,11 @@ record RecordQuery(List<Condition> conditions, List<Sort> sort) {
             if (parsed.value() == null) {
                 reason = parsed.reason() == null ? FieldError.REQUIRED : parsed.reason();
             }
-            parsedValues.add(parsed.value());
+            // 時差つきの時刻は、同じ時点を指すかで比べる（operand も UTC に直す）
+            parsedValues.add(
+                    parsed.value() instanceof OffsetTime time
+                            ? time.withOffsetSameInstant(ZoneOffset.UTC)
+                            : parsed.value());
         }
         if (reason != null) {
             errors.add(new FieldError(path + ".values", reason));
@@ -177,6 +183,7 @@ record RecordQuery(List<Condition> conditions, List<Sort> sort) {
         return switch (column.valueType()) {
             case STRING -> dialect.textOperand(quoted, column.type().baseName());
             case OTHER -> dialect.castToText(quoted);
+            case TIME_TZ -> "(" + quoted + " AT TIME ZONE 'UTC')";
             default -> quoted;
         };
     }

@@ -151,7 +151,7 @@ final class CsvChanges {
         Map<String, Object> values = new LinkedHashMap<>();
         boolean valid = true;
         for (RecordColumn column : table.primaryKey()) {
-            ValueParser.Result parsed = ValueParser.parse(column.type(), textOf(column, cellOf(row, column.name())));
+            ValueParser.Result parsed = ValueParser.parseKey(column.type(), textOf(column, cellOf(row, column.name())));
             if (parsed.value() == null) {
                 problem(row.number(), column.name(), parsed.reason() == null ? FieldError.REQUIRED : parsed.reason());
                 valid = false;

@@ -105,6 +105,9 @@ class ValueParserTest {
         "bool, 1, INVALID_VALUE",
         "uuid, 0b0c0d0e-0000-4000-8000-0000000000ff, OK",
         "uuid, 0b0c0d0e, INVALID_VALUE",
+        "timetz, 09:30:00+09:00, OK",
+        "timetz, 09:30, OK",
+        "timetz, 09:30:00 Tokyo, INVALID_VALUE",
         "bytea, x, NOT_ALLOWED",
         "jsonb, {}, NOT_ALLOWED",
     })
@@ -126,7 +129,8 @@ class ValueParserTest {
         "MARIADB, uuid, false, UUID",
         "POSTGRESQL, timestamp, false, DATETIME",
         "POSTGRESQL, timestamp(3) with time zone, false, DATETIME_TZ",
-        "POSTGRESQL, timetz, false, OTHER",
+        "POSTGRESQL, timetz, false, TIME_TZ",
+        "POSTGRESQL, time(3) with time zone, false, TIME_TZ",
         "POSTGRESQL, character varying(20), false, STRING",
         "POSTGRESQL, _int4, false, OTHER",
     })

@@ -58,7 +58,8 @@ class TableAccessTest {
                         "id", column("int4", true),
                         "name", column("varchar", true),
                         "hidden", column("varchar", false),
-                        "json", column("jsonb", true)));
+                        "json", column("jsonb", true),
+                        "doc", column("json", true)));
     }
 
     private static TableAccess access(DslModel.Table table, boolean writable, Object... scopesAndSettings) {
@@ -115,7 +116,9 @@ class TableAccessTest {
         assertThat(unreadable.open()).isEqualTo(PRIMARY_KEY_NOT_READABLE);
         assertThat(unreadable.column("id")).isEmpty();
         assertThat(update(unreadable, "name")).isEqualTo(PRIMARY_KEY_NOT_READABLE);
-        assertThat(access(table(false, "json"), true).open()).isEqualTo(PRIMARY_KEY_NOT_COMPARABLE);
+        assertThat(access(table(false, "doc"), true).open()).isEqualTo(PRIMARY_KEY_NOT_COMPARABLE);
+        // 入力できない型でも、値の一致で比べられれば行を指せる
+        assertThat(access(table(false, "json"), true).open()).isNull();
     }
 
     @Test

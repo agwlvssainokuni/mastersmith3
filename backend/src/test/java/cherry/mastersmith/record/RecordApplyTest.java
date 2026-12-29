@@ -427,6 +427,43 @@ abstract class RecordApplyTest extends RecordTest {
             assertThat(late).as(body(late)).hasStatus(409);
             assertThat(rowErrors(late)).containsExactly("null null DUPLICATE");
         }
+
+        /** mastersmith2 と同じく、入力はできない型の主キーでも、行を開いて変えられる（ROL-012）。 */
+        @Test
+        void 列挙型の主キーでも行を変えられ_時差つきの時刻は時差のまま保つ() {
+            target.execute("DROP TABLE IF EXISTS \"sales\".\"e_kind\"", "DROP TYPE IF EXISTS \"sales\".\"kind\"");
+            createTables(
+                    List.of("e_kind"),
+                    "CREATE TYPE \"sales\".\"kind\" AS ENUM ('good', 'bad')",
+                    "CREATE TABLE \"sales\".\"e_kind\" (\"kind\" \"sales\".\"kind\", \"ip\" INET, \"opens\" TIMETZ(3),"
+                            + " PRIMARY KEY (\"kind\", \"ip\"))",
+                    "INSERT INTO \"sales\".\"e_kind\" VALUES ('good', '10.0.0.1', '09:30:00.5+09')",
+                    "INSERT INTO \"sales\".\"e_kind\" VALUES ('bad', '10.0.0.2', '24:00:00+00')");
+            useDsl();
+            grantAll();
+            Map<String, String> good = Map.of("kind", "good", "ip", "10.0.0.1");
+
+            assertThat(value(definition("e_kind"), "$.open")).isNull();
+            assertThat(value(getRow("e_kind", good), "$.values.opens")).isEqualTo("09:30:00.5+09:00");
+            assertThat(value(getRow("e_kind", Map.of("kind", "bad", "ip", "10.0.0.2")), "$.values.opens"))
+                    .isEqualTo("24:00:00+00");
+            // 同じ時点を指す、別の時差の書き方でも当たる
+            for (Map<String, Object> condition : List.of(
+                    condition("opens", "EQ", "00:30:00.5Z"),
+                    condition("opens", "BETWEEN", "00:30", "01:00:00+00:00"))) {
+                assertThat(value(search("e_kind", condition), "$.total")).isEqualTo(1);
+            }
+
+            assertThat(apply("e_kind", List.of(change("UPDATE", "e_kind", good, Map.of("opens", "10:15:00-05:00")))))
+                    .hasStatusOk();
+            assertThat(target.queryString("SELECT \"opens\"::text FROM \"sales\".\"e_kind\" WHERE \"kind\" = 'good'"))
+                    .isEqualTo("10:15:00-05");
+            assertThat(apply("e_kind", List.of(change("DELETE", "e_kind", good, Map.of()))))
+                    .hasStatusOk();
+            // 型に合わない主キーは、対象DB が読めない
+            assertThat(getRow("e_kind", Map.of("kind", "ugly", "ip", "10.0.0.1")))
+                    .hasStatus(400);
+        }
     }
 
     @Tag("container")

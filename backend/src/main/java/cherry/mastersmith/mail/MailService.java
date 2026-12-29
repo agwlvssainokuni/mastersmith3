@@ -20,6 +20,7 @@ import cherry.mastersmith.common.error.ApiException;
 import cherry.mastersmith.common.error.ErrorCode;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Properties;
@@ -46,25 +47,31 @@ public class MailService {
         this.sender = this.properties.configured() ? createSender(this.properties) : null;
     }
 
-    private static JavaMailSenderImpl createSender(AppProperties.Mail mail) {
+    static JavaMailSenderImpl createSender(AppProperties.Mail mail) {
         JavaMailSenderImpl sender = new JavaMailSenderImpl();
         sender.setHost(mail.host());
         sender.setPort(mail.port());
+        // SMTPS は、つないだ始めから暗号化する
+        String protocol = mail.ssl() ? "smtps" : "smtp";
+        sender.setProtocol(protocol);
+        String prefix = "mail." + protocol + ".";
         sender.setDefaultEncoding(StandardCharsets.UTF_8.name());
         Properties settings = sender.getJavaMailProperties();
-        settings.put("mail.smtp.connectiontimeout", "5000");
-        settings.put("mail.smtp.timeout", "10000");
-        settings.put("mail.smtp.writetimeout", "10000");
+        settings.put(prefix + "connectiontimeout", "5000");
+        settings.put(prefix + "timeout", "10000");
+        settings.put(prefix + "writetimeout", "10000");
         if (mail.username() != null && !mail.username().isEmpty()) {
             sender.setUsername(mail.username());
             sender.setPassword(mail.password());
-            settings.put("mail.smtp.auth", "true");
+            settings.put(prefix + "auth", "true");
         }
         if (mail.starttls()) {
             // 相手が対応していなければ、平文で続けずに失敗させる
             settings.put("mail.smtp.starttls.enable", "true");
             settings.put("mail.smtp.starttls.required", "true");
-            settings.put("mail.smtp.ssl.checkserveridentity", "true");
+        }
+        if (mail.ssl() || mail.starttls()) {
+            settings.put(prefix + "ssl.checkserveridentity", "true");
         }
         return sender;
     }
@@ -83,13 +90,13 @@ public class MailService {
             MailTemplates.Rendered rendered = templates.render(template, language, values);
             MimeMessage message = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
-            helper.setFrom(properties.from());
+            helper.setFrom(properties.from(), properties.fromName());
             helper.setTo(to);
             helper.setSubject(rendered.subject());
             helper.setText(rendered.text(), rendered.html());
             sender.send(message);
             return true;
-        } catch (MailException | MessagingException e) {
+        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
             // 例外の文言には宛先が入ることがあるため、種類だけを出す
             Throwable cause = e.getCause() == null ? e : e.getCause();
             log.warn("メールを送れませんでした: {} {}", template, cause.getClass().getSimpleName());

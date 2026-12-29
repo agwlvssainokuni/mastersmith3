@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.OffsetTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
@@ -44,9 +45,19 @@ public final class ValueReader {
             .append(TIME)
             .toFormatter();
 
-    /** PostgreSQL のドライバーが、{@code infinity} と {@code -infinity} の代わりに返す値 */
+    private static final DateTimeFormatter TIME_TZ =
+            new DateTimeFormatterBuilder().append(TIME).appendPattern("xxx").toFormatter();
+
+    /** PostgreSQL のドライバーが、{@code infinity}・{@code -infinity}・{@code 24:00:00} の代わりに返す値 */
     private static final Set<Object> UNLIMITED = Set.of(
-            LocalDate.MAX, LocalDate.MIN, LocalDateTime.MAX, LocalDateTime.MIN, OffsetDateTime.MAX, OffsetDateTime.MIN);
+            LocalTime.MAX,
+            OffsetTime.MAX,
+            LocalDate.MAX,
+            LocalDate.MIN,
+            LocalDateTime.MAX,
+            LocalDateTime.MIN,
+            OffsetDateTime.MAX,
+            OffsetDateTime.MIN);
 
     private ValueReader() {}
 
@@ -78,6 +89,7 @@ public final class ValueReader {
             }
             case DATE -> temporal(rs, index, (r, i) -> r.getObject(i, LocalDate.class));
             case TIME -> temporal(rs, index, (r, i) -> r.getObject(i, LocalTime.class));
+            case TIME_TZ -> temporal(rs, index, (r, i) -> r.getObject(i, OffsetTime.class));
             case DATETIME -> temporal(rs, index, (r, i) -> r.getObject(i, LocalDateTime.class));
             case DATETIME_TZ -> temporal(rs, index, dialect::readInstant);
             case BINARY -> rs.getInt(index) == 0 ? null : "";
@@ -94,6 +106,7 @@ public final class ValueReader {
             case BigDecimal decimal -> decimal.toPlainString();
             case LocalDate date -> DateTimeFormatter.ISO_LOCAL_DATE.format(date);
             case LocalTime time -> TIME.format(time);
+            case OffsetTime time -> TIME_TZ.format(time);
             case LocalDateTime dateTime -> DATETIME.format(dateTime);
             case OffsetDateTime instant -> DATETIME.format(instant.withOffsetSameInstant(ZoneOffset.UTC)) + "Z";
             default -> value.toString();

@@ -106,7 +106,9 @@ ms:
     username: ${MS_SMTP_USERNAME:}
     password: ${MS_SMTP_PASSWORD:}
     starttls: ${MS_SMTP_STARTTLS:false}
+    ssl: ${MS_SMTP_SSL:false}
     from: ${MS_MAIL_FROM:}
+    from-name: ${MS_MAIL_FROM_NAME:MasterSmith}
   target:
     type: ${MS_TARGET_TYPE:}
     host: ${MS_TARGET_HOST:}

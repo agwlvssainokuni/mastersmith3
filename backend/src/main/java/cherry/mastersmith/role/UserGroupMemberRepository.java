@@ -15,6 +15,7 @@
  */
 package cherry.mastersmith.role;
 
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -23,4 +24,6 @@ interface UserGroupMemberRepository extends JpaRepository<UserGroupMember, UserG
     List<UserGroupMember> findByIdGroupId(Long groupId);
 
     long countByIdGroupId(Long groupId);
+
+    List<UserGroupMember> findByIdGroupIdIn(Collection<Long> groupIds);
 }

@@ -125,7 +125,7 @@ mastersmith2 が誤りにしないもの（空の表示名、合わない `list.
 | 真偽 | `boolean`・`tinyint(1)`・`bit(1)` | `checkbox` | `CHOICE` | ○ | ○ | `BOOLEAN_YES_NO` |
 | 日付 | `date` | `date` | `RANGE` | ○ | ○ | `DATE` |
 | 日時 | `datetime`・`timestamp`・`timestamptz` | `datetime` | `RANGE` | ○ | ○ | `DATETIME` |
-| 時刻 | `time` | `text` | `EQUALS` | ○ | ○ | `TIME` |
+| 時刻 | `time`・`timetz` | `text` | `EQUALS` | ○ | ○ | `TIME` |
 | ほか | `json`・`enum`・`bytea` | `text` | — | — | — | — |
 
 - 主キーの列の検索は `EQUALS` です。最初の主キーの列を、既定の並び（昇順）にします。

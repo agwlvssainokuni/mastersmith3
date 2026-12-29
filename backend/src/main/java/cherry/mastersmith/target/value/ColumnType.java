@@ -70,7 +70,7 @@ public record ColumnType(
                 type == ValueType.DECIMAL && isExact(base) ? positive(first != null ? first : precision) : null,
                 switch (type) {
                     case DECIMAL -> first != null ? second : scale;
-                    case TIME, DATETIME, DATETIME_TZ ->
+                    case TIME, DATETIME, DATETIME_TZ, TIME_TZ ->
                         first == null && precision == null
                                 ? null
                                 : Math.min(MAX_FRACTION, first != null ? first : precision);

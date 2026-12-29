@@ -69,8 +69,9 @@ audit ← auditview（監査の画面）、audit ← appearance（外観の設�
 | `MS_PASSWORD_RESET_VALIDITY` | `1h` | パスワードの再設定のリンクの有効期間（1 分以上） |
 | `MS_PASSWORD_MIN_LENGTH` | `12` | パスワードの最小の文字数（8 以上） |
 | `MS_LOGIN_LOCK_THRESHOLD`・`MS_LOGIN_LOCK_DURATION` | `5`・`15m` | ロックまでの連続の失敗回数と、ロックの長さ |
-| `MS_SMTP_HOST`・`MS_SMTP_PORT`・`MS_SMTP_USERNAME`・`MS_SMTP_PASSWORD`・`MS_SMTP_STARTTLS` | 空・`25`・空・空・`false` | メールの送信 |
-| `MS_MAIL_FROM` | 空 | メールの差出人 |
+| `MS_SMTP_HOST`・`MS_SMTP_PORT`・`MS_SMTP_USERNAME`・`MS_SMTP_PASSWORD` | 空・`25`・空・空 | メールの送信 |
+| `MS_SMTP_STARTTLS`・`MS_SMTP_SSL` | `false`・`false` | 通信の暗号化。587 番などの STARTTLS か、465 番などの SMTPS（始めから暗号化）の、どちらか片方 |
+| `MS_MAIL_FROM`・`MS_MAIL_FROM_NAME` | 空・`MasterSmith` | メールの差出人のアドレスと、表示する名前 |
 | `MS_BULK_ACCESS_THRESHOLD` | `100` | 大量取得として監査に残す行数 |
 | `MS_RECORDS_MAX_CHANGES` | `1000` | 1回で反映できる変更の数（1〜10,000） |
 | `MS_CSV_MAX_EXPORT_ROWS` | `100000` | CSV に出力できる行数。取り込む CSV の行数の上限も兼ねる（1〜10,000,000） |
