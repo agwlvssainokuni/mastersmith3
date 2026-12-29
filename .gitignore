@@ -1,0 +1,20 @@
+# IDE
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# ビルドの成果物と依存
+node_modules/
+dist/
+build/
+.gradle/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# 手元のデータと設定
+/data/
+.env
