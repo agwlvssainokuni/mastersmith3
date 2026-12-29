@@ -73,7 +73,7 @@
 .dsl-list,
 .dsl-menus {
   margin: 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-6);
   font-size: var(--font-size-sm);
 }
 
