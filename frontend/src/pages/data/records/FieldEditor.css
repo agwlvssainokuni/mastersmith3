@@ -28,3 +28,7 @@
 .field-editor button {
   flex: none;
 }
+
+.field-editor-twice {
+  margin-top: var(--space-1);
+}

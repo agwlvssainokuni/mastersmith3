@@ -266,17 +266,19 @@ function TextEditor(props: FieldEditorProps) {
         )}
       </div>
       {twice && (
-        <Select
-          aria-label={t('records.twice', { name: label })}
-          value={value === twice[1] ? twice[1] : twice[0]}
-          options={twice.map((instant, index) => ({
-            value: instant,
-            label: t(index === 0 ? 'records.twiceFirst' : 'records.twiceSecond', {
-              offset: offsetOf(instant, timeZone),
-            }),
-          }))}
-          onChange={(next) => onCommit(next)}
-        />
+        <div className="field-editor-twice">
+          <Select
+            aria-label={t('records.twice', { name: label })}
+            value={value === twice[1] ? twice[1] : twice[0]}
+            options={twice.map((instant, index) => ({
+              value: instant,
+              label: t(index === 0 ? 'records.twiceFirst' : 'records.twiceSecond', {
+                offset: offsetOf(instant, timeZone),
+              }),
+            }))}
+            onChange={(next) => onCommit(next)}
+          />
+        </div>
       )}
       {!inline && column.reference && <ReferenceLabel target={props.target} column={column} value={value} />}
     </div>
