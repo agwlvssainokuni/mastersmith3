@@ -33,6 +33,8 @@ java -jar backend/build/libs/mastersmith-0.0.0.war
 
 管理者も、権限のあるロールを割り当てるまで業務データは見られません。
 
+1 の代わりに、見本に合わせて手を入れた DSL を使えます。「DSL」の「ファイルを選ぶ」で `dev/sample/postgresql.dsl.yaml`（MySQL と MariaDB は `dev/sample/mysql.dsl.yaml`）を入れて、適用します。メニューの階層・選択肢・ほかのテーブルからの選択・入力の決まりの書き方の例にもなります。
+
 ## 自分のデータベースにつなぐ
 
 `MS_TARGET_` で始まる設定に、つなぐ先を書きます。読み取りと書き込みで、データベースの利用者を分けます。

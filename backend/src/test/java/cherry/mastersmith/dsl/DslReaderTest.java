@@ -26,7 +26,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -111,6 +116,43 @@ class DslReaderTest {
     @Test
     void mastersmith2_で使っていた_DSL_をそのまま読める() {
         assertThat(errors(resource("internal-db.yaml"))).isEmpty();
+    }
+
+    /** 見本の対象DB との違いは、E2E（PostgreSQL）で確かめる。 */
+    @Test
+    void 開発用の見本の_DSL_を読め_2つは型のほかは同じ() throws Exception {
+        DslModel postgresql = sample("postgresql");
+        DslModel mysql = sample("mysql");
+
+        assertThat(mysql.menus()).isEqualTo(postgresql.menus());
+        assertThat(looks(mysql)).isEqualTo(looks(postgresql));
+    }
+
+    private DslModel sample(String name) throws Exception {
+        return reader.read(Files.readAllBytes(Path.of("../dev/sample", name + ".dsl.yaml")))
+                .model();
+    }
+
+    /** 列ごとの、画面での見え方。JSON の列は、型の名前が DB で違うため、PostgreSQL の方だけにある */
+    private static Map<String, List<Object>> looks(DslModel model) {
+        Map<String, List<Object>> result = new TreeMap<>();
+        model.schemas()
+                .get("sales")
+                .tables()
+                .forEach((table, definition) -> definition.columns().forEach((name, column) -> {
+                    if (!name.equals("c_json")) {
+                        result.put(
+                                table + "." + name,
+                                Arrays.asList(
+                                        column.label(),
+                                        column.formPart(),
+                                        column.search(),
+                                        column.list(),
+                                        column.detail(),
+                                        column.options()));
+                    }
+                }));
+        return result;
     }
 
     @Test

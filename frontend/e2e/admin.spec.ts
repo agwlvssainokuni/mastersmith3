@@ -42,6 +42,29 @@ test('監査の記録を絞り込み、変える前と後を見る', async ({ pa
   expect(errors).toEqual([])
 })
 
+test('見本の DSL を入れると、見本の対象DB との違いは無く、メニューの階層も分かる（DSL-012・DSL-031）', async ({
+  page,
+}) => {
+  const errors = watchErrors(page)
+  await page.goto('/admin/dsl')
+  await login(page)
+  await page.getByRole('button', { name: 'ファイルを選ぶ' }).click()
+  await page.getByLabel('ファイル', { exact: true }).setInputFiles('../dev/sample/postgresql.dsl.yaml')
+  await page.getByRole('button', { name: 'プレビューに置く' }).click()
+
+  const preview = page.getByRole('region', { name: 'プレビュー' })
+  await expect(preview.getByText(/^テーブル 8・ビュー 1・列 48$/)).toBeVisible()
+  await expect(preview.getByText(/^警告/)).toHaveCount(0)
+  await expect(preview.getByText('商品まわり')).toBeVisible()
+  await expectAccessible(page)
+
+  // ほかのテストは、生成した DSL を使い続ける
+  await page.getByRole('button', { name: '捨てる' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '捨てる' }).click()
+  await expect(page.getByText('プレビューはありません。')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('外観を選ぶとその場で試せ、保存すると、ログインの前の画面にも効く', async ({ page, request }) => {
   const errors = watchErrors(page)
   const html = page.locator('html')

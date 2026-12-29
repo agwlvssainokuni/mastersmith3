@@ -199,6 +199,8 @@ fun Test.common() {
 
 tasks.test {
     useJUnitPlatform { excludeTags("container") }
+    // 見本の DSL を読むテストがある（DslReaderTest）
+    inputs.dir(rootProject.file("dev/sample"))
     common()
 }
 

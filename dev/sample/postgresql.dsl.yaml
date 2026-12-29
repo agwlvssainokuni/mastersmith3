@@ -1,0 +1,606 @@
+# 見本の対象DB（postgresql.sql）のための DSL。「DSL」の画面の「ファイルを選ぶ」から入れて、適用する。
+# 「対象DB から作る」で作った DSL を元に、名前・メニュー・選択肢・入力の決まりを書き足してある。
+# 型の名前のほかは mysql.dsl.yaml と同じ。書き方は docs/spec/06-dsl.md にある。
+version: 2
+
+# メニューは5階層まで。table のある項目がテーブルを開き、items のある項目がまとまりになる
+menus:
+  - label: {ja: 受注, en: Sales}
+    icon: folder
+    items:
+      - label: {ja: 注文, en: Orders}
+        icon: edit
+        table: {schema: sales, name: orders}
+      - label: {ja: 注文明細, en: Order items}
+        icon: list
+        table: {schema: sales, name: order_items}
+      - label: {ja: 注文の一覧, en: Order summary}
+        icon: view
+        table: {schema: sales, name: order_summary}
+  - label: {ja: マスタ, en: Master data}
+    icon: folder
+    items:
+      - label: {ja: 顧客, en: Customers}
+        icon: users
+        table: {schema: sales, name: customers}
+      - label: {ja: 商品まわり, en: Product catalog}
+        icon: folder
+        items:
+          - label: {ja: 商品, en: Products}
+            icon: table
+            table: {schema: sales, name: products}
+          - label: {ja: 商品分類, en: Product categories}
+            icon: list
+            table: {schema: sales, name: 商品分類}
+  - label: {ja: 記録, en: Logs}
+    icon: folder
+    items:
+      - label: {ja: アクセスの記録, en: Access log}
+        icon: search
+        table: {schema: sales, name: access_log}
+      - label: {ja: 取込の記録, en: Import log}
+        icon: download
+        table: {schema: sales, name: import_log}
+  - label: {ja: 型の見本, en: Data types}
+    icon: info
+    table: {schema: sales, name: all_types}
+
+schemas:
+  sales:
+    label: {ja: 販売, en: Sales}
+    tables:
+      # ---- 受注
+      orders:
+        label: {ja: 注文, en: Orders}
+        view: false
+        primaryKey: [id]
+        foreignKeys:
+          - {columns: [customer_code], referencedTable: customers, referencedColumns: [code]}
+        columns:
+          id:
+            label: {ja: 注文番号, en: Order no.}
+            dbType: {name: int8, precision: 64, scale: 0, nullable: false}
+            formPart: number
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 1, sortable: true}
+            detail: {visible: true}
+            validations: []
+          ordered_at:
+            label: {ja: 受注日時, en: Ordered at}
+            dbType: {name: timestamptz, nullable: false}
+            formPart: datetime
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            # 新しい注文から並べる
+            list: {visible: true, order: 2, sortable: true, defaultSort: DESC, format: DATETIME}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+          # 決まった選択肢から選ぶ列（FIXED）
+          status:
+            label: {ja: 状態, en: Status}
+            dbType: {name: varchar, length: 20, nullable: false}
+            formPart: select
+            search: {enabled: true, operator: CHOICE, collapsed: false}
+            list: {visible: true, order: 3, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: maxLength, value: 20, origin: DB}
+            options:
+              source: FIXED
+              items:
+                - {value: NEW, label: {ja: 新規, en: New}}
+                - {value: DONE, label: {ja: 完了, en: Done}}
+                - {value: CANCELLED, label: {ja: 取り消し, en: Cancelled}}
+          # ほかのテーブルを検索して選ぶ列（LOOKUP）
+          customer_code:
+            label: {ja: 顧客, en: Customer}
+            dbType: {name: varchar, length: 10, nullable: false}
+            formPart: lookup
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 4, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: maxLength, value: 10, origin: DB}
+            options:
+              source: LOOKUP
+              table: customers
+              valueColumn: code
+              labelColumn: name
+              lookupSearch:
+                - {column: code, operator: EQUALS}
+                - {column: name, operator: CONTAINS}
+                - {column: city, operator: CONTAINS}
+              lookupList:
+                - {column: code, order: 1}
+                - {column: name, order: 2}
+                - {column: city, order: 3}
+          amount:
+            label: {ja: 金額, en: Amount}
+            dbType: {name: numeric, precision: 12, scale: 2, nullable: false}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 5, sortable: true, format: NUMBER_GROUPED}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: min, value: 0, origin: MANUAL, message: {ja: 金額は 0 以上にしてください。, en: The amount must be 0 or more.}}
+          note:
+            label: {ja: 備考, en: Note}
+            dbType: {name: varchar, length: 200, nullable: true}
+            formPart: textarea
+            search: {enabled: true, operator: CONTAINS, collapsed: true}
+            list: {visible: true, order: 6, width: 240, sortable: false}
+            detail: {visible: true}
+            validations:
+              - {type: maxLength, value: 200, origin: DB}
+          # 一覧には出さず、詳細だけで直す列
+          order:
+            label: {ja: 並び順, en: Sort order}
+            dbType: {name: int4, precision: 32, scale: 0, nullable: true}
+            formPart: number
+            search: {enabled: false, collapsed: false}
+            list: {visible: false, sortable: false}
+            detail: {visible: true}
+            validations: []
+
+      order_items:
+        label: {ja: 注文明細, en: Order items}
+        view: false
+        primaryKey: [order_id, line_no]
+        foreignKeys:
+          - {columns: [order_id], referencedTable: orders, referencedColumns: [id]}
+          - {columns: [product_id], referencedTable: products, referencedColumns: [id]}
+        columns:
+          order_id:
+            label: {ja: 注文番号, en: Order no.}
+            dbType: {name: int8, precision: 64, scale: 0, nullable: false}
+            formPart: lookup
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: ASC}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+            options:
+              source: LOOKUP
+              table: orders
+              valueColumn: id
+              labelColumn: customer_code
+              lookupSearch:
+                - {column: id, operator: EQUALS}
+                - {column: customer_code, operator: EQUALS}
+                - {column: ordered_at, operator: RANGE}
+              lookupList:
+                - {column: id, order: 1}
+                - {column: customer_code, order: 2}
+                - {column: ordered_at, order: 3}
+                - {column: amount, order: 4}
+          line_no:
+            label: {ja: 明細番号, en: Line no.}
+            dbType: {name: int4, precision: 32, scale: 0, nullable: false}
+            formPart: number
+            search: {enabled: false, collapsed: false}
+            list: {visible: true, order: 2, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: min, value: 1, origin: MANUAL, message: {ja: 明細番号は 1 からです。, en: Line numbers start at 1.}}
+          # ほかのテーブルの値を、選択欄に並べる列（REFERENCE）
+          product_id:
+            label: {ja: 商品, en: Product}
+            dbType: {name: int8, precision: 64, scale: 0, nullable: false}
+            formPart: select
+            search: {enabled: true, operator: CHOICE, collapsed: false}
+            list: {visible: true, order: 3, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+            options: {source: REFERENCE, table: products, valueColumn: id, labelColumn: name}
+          quantity:
+            label: {ja: 数量, en: Quantity}
+            dbType: {name: int4, precision: 32, scale: 0, nullable: false}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 4, sortable: true, format: NUMBER_GROUPED}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: min, value: 1, origin: MANUAL, message: {ja: 数量は 1 〜 9999 です。, en: The quantity must be from 1 to 9999.}}
+              - {type: max, value: 9999, origin: MANUAL, message: {ja: 数量は 1 〜 9999 です。, en: The quantity must be from 1 to 9999.}}
+
+      order_summary:
+        label: {ja: 注文の一覧, en: Order summary}
+        view: true
+        # ビューに主キーは無いが、行を見分けられる列を書いておくと、詳細を開ける
+        primaryKey: [id]
+        foreignKeys: []
+        columns:
+          id:
+            label: {ja: 注文番号, en: Order no.}
+            dbType: {name: int8, precision: 64, scale: 0, nullable: true}
+            formPart: number
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: ASC}
+            detail: {visible: true}
+            validations: []
+          customer_name:
+            label: {ja: 顧客の名前, en: Customer name}
+            dbType: {name: varchar, length: 100, nullable: true}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: false}
+            list: {visible: true, order: 2, sortable: true}
+            detail: {visible: true}
+            validations: []
+          status:
+            label: {ja: 状態, en: Status}
+            dbType: {name: varchar, length: 20, nullable: true}
+            formPart: select
+            search: {enabled: true, operator: CHOICE, collapsed: false}
+            list: {visible: true, order: 3, sortable: true}
+            detail: {visible: true}
+            validations: []
+            options:
+              source: FIXED
+              items:
+                - {value: NEW, label: {ja: 新規, en: New}}
+                - {value: DONE, label: {ja: 完了, en: Done}}
+                - {value: CANCELLED, label: {ja: 取り消し, en: Cancelled}}
+          amount:
+            label: {ja: 金額, en: Amount}
+            dbType: {name: numeric, precision: 12, scale: 2, nullable: true}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 4, sortable: true, format: NUMBER_GROUPED}
+            detail: {visible: true}
+            validations: []
+
+      # ---- マスタ
+      customers:
+        label: {ja: 顧客, en: Customers}
+        view: false
+        primaryKey: [code]
+        foreignKeys: []
+        columns:
+          code:
+            label: {ja: 顧客コード, en: Customer code}
+            dbType: {name: varchar, length: 10, nullable: false}
+            formPart: text
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: ASC}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: maxLength, value: 10, origin: DB}
+              - type: pattern
+                value: "[A-Z][0-9]{3,4}"
+                origin: MANUAL
+                message: {ja: 英大文字1字と、数字3〜4桁で入れてください（例 C001）。, en: Enter one capital letter and 3 or 4 digits (e.g. C001).}
+          name:
+            label: {ja: 名前, en: Name}
+            dbType: {name: varchar, length: 100, nullable: false}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: false}
+            list: {visible: true, order: 2, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: maxLength, value: 100, origin: DB}
+          city:
+            label: {ja: 市区町村, en: City}
+            dbType: {name: varchar, length: 50, nullable: true}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: false}
+            list: {visible: true, order: 3, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: maxLength, value: 50, origin: DB}
+          phone:
+            label: {ja: 電話番号, en: Phone}
+            dbType: {name: varchar, length: 20, nullable: true}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: true}
+            list: {visible: true, order: 4, sortable: false}
+            detail: {visible: true}
+            validations:
+              - {type: maxLength, value: 20, origin: DB}
+              - type: pattern
+                value: "0[0-9]{1,4}-[0-9]{1,4}-[0-9]{3,4}"
+                origin: MANUAL
+                message: {ja: 数字をハイフンで区切って入れてください（例 03-0000-0001）。, en: Enter digits separated by hyphens (e.g. 03-0000-0001).}
+          # 画面を開いたときは、取引中の顧客だけを出す（検索の初期値）
+          active:
+            label: {ja: 取引中, en: Active}
+            dbType: {name: bool, nullable: false}
+            formPart: switch
+            search: {enabled: true, operator: CHOICE, default: "true", collapsed: false}
+            list: {visible: true, order: 5, sortable: true, format: BOOLEAN_YES_NO}
+            detail: {visible: true}
+            validations: []
+          memo:
+            label: {ja: メモ, en: Memo}
+            dbType: {name: text, nullable: true}
+            formPart: textarea
+            search: {enabled: true, operator: CONTAINS, collapsed: true}
+            list: {visible: false, sortable: false}
+            detail: {visible: true}
+            validations: []
+
+      products:
+        label: {ja: 商品, en: Products}
+        view: false
+        primaryKey: [id]
+        foreignKeys: []
+        columns:
+          id:
+            label: {ja: 商品番号, en: Product no.}
+            dbType: {name: int8, precision: 64, scale: 0, nullable: false}
+            formPart: number
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: ASC}
+            detail: {visible: true}
+            validations: []
+          name:
+            label: {ja: 商品名, en: Name}
+            dbType: {name: varchar, length: 100, nullable: false}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: false}
+            list: {visible: true, order: 2, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: maxLength, value: 100, origin: DB}
+          # DB に外部キーが無くても、参照として書ける。無い分類は保存のときに断られる
+          category:
+            label: {ja: 分類, en: Category}
+            dbType: {name: varchar, length: 20, nullable: false}
+            formPart: radio
+            search: {enabled: true, operator: CHOICE, collapsed: false}
+            list: {visible: true, order: 3, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: maxLength, value: 20, origin: DB}
+            options: {source: REFERENCE, table: 商品分類, valueColumn: 分類コード, labelColumn: 分類名}
+          price:
+            label: {ja: 単価, en: Price}
+            dbType: {name: numeric, precision: 12, scale: 2, nullable: false}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 4, sortable: true, format: NUMBER_GROUPED}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: min, value: 0, origin: MANUAL, message: {ja: 単価は 0 以上にしてください。, en: The price must be 0 or more.}}
+          released_on:
+            label: {ja: 発売日, en: Released on}
+            dbType: {name: date, nullable: true}
+            formPart: date
+            search: {enabled: true, operator: RANGE, collapsed: true}
+            list: {visible: true, order: 5, sortable: true, format: DATE}
+            detail: {visible: true}
+            validations: []
+
+      # 日本語の名前のテーブルと列
+      商品分類:
+        label: {ja: 商品分類, en: Product categories}
+        view: false
+        primaryKey: [分類コード]
+        foreignKeys: []
+        columns:
+          分類コード:
+            label: {ja: 分類コード, en: Category code}
+            dbType: {name: varchar, length: 20, nullable: false}
+            formPart: text
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: ASC}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: maxLength, value: 20, origin: DB}
+          # DB に一意の制約が無くても、同じ名前は2つ作れないようにする
+          分類名:
+            label: {ja: 分類名, en: Category name}
+            dbType: {name: varchar, length: 50, nullable: false}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: false}
+            list: {visible: true, order: 2, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: maxLength, value: 50, origin: DB}
+              - {type: unique, origin: MANUAL, message: {ja: 同じ名前の分類があります。, en: A category with this name already exists.}}
+
+      # ---- 記録
+      access_log:
+        label: {ja: アクセスの記録, en: Access log}
+        view: false
+        primaryKey: [id]
+        foreignKeys: []
+        columns:
+          id:
+            label: {ja: 番号, en: No.}
+            dbType: {name: int8, precision: 64, scale: 0, nullable: false}
+            formPart: number
+            search: {enabled: false, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: ASC}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+          accessed_at:
+            label: {ja: 日時, en: Accessed at}
+            dbType: {name: timestamp, nullable: false}
+            formPart: datetime
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 2, sortable: true, format: DATETIME}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+          # 行の多いテーブルでは、CONTAINS より速い EQUALS で探す
+          path:
+            label: {ja: ページ, en: Page}
+            dbType: {name: varchar, length: 200, nullable: false}
+            formPart: text
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 3, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: maxLength, value: 200, origin: DB}
+          duration_ms:
+            label: {ja: 所要時間（ミリ秒）, en: Duration (ms)}
+            dbType: {name: int4, precision: 32, scale: 0, nullable: false}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 4, sortable: true, format: NUMBER_GROUPED}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+              - {type: min, value: 0, origin: MANUAL}
+
+      # 主キーが無いので、行は足せるが、直すことと消すことはできない
+      import_log:
+        label: {ja: 取込の記録, en: Import log}
+        view: false
+        primaryKey: []
+        foreignKeys: []
+        columns:
+          logged_at:
+            label: {ja: 日時, en: Logged at}
+            dbType: {name: timestamp, nullable: true}
+            formPart: datetime
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: DESC, format: DATETIME}
+            detail: {visible: true}
+            validations: []
+          message:
+            label: {ja: 内容, en: Message}
+            dbType: {name: varchar, length: 200, nullable: true}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: false}
+            list: {visible: true, order: 2, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: maxLength, value: 200, origin: DB}
+
+      # ---- 型ごとの見え方を確かめるためのテーブル
+      all_types:
+        label: {ja: 型の見本, en: Data types}
+        view: false
+        primaryKey: [id]
+        foreignKeys: []
+        columns:
+          id:
+            label: {ja: 番号, en: No.}
+            dbType: {name: int4, precision: 32, scale: 0, nullable: false}
+            formPart: number
+            search: {enabled: true, operator: EQUALS, collapsed: false}
+            list: {visible: true, order: 1, sortable: true, defaultSort: ASC}
+            detail: {visible: true}
+            validations:
+              - {type: required, origin: DB}
+          c_bigint:
+            label: {ja: 大きな整数, en: Big integer}
+            dbType: {name: int8, precision: 64, scale: 0, nullable: true}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: true}
+            list: {visible: true, order: 2, sortable: true, format: NUMBER_GROUPED}
+            detail: {visible: true}
+            validations: []
+          c_decimal:
+            label: {ja: 小数, en: Decimal}
+            dbType: {name: numeric, precision: 20, scale: 5, nullable: true}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: true}
+            list: {visible: true, order: 3, sortable: true, format: NUMBER_GROUPED}
+            detail: {visible: true}
+            validations: []
+          c_double:
+            label: {ja: 浮動小数点数, en: Floating point}
+            dbType: {name: float8, precision: 53, nullable: true}
+            formPart: number
+            search: {enabled: true, operator: RANGE, collapsed: true}
+            list: {visible: true, order: 4, sortable: true}
+            detail: {visible: true}
+            validations: []
+          c_boolean:
+            label: {ja: 真偽, en: Boolean}
+            dbType: {name: bool, nullable: true}
+            formPart: checkbox
+            search: {enabled: true, operator: CHOICE, collapsed: false}
+            list: {visible: true, order: 5, sortable: true, format: BOOLEAN_ON_OFF}
+            detail: {visible: true}
+            validations: []
+          c_char:
+            label: {ja: 固定長の文字, en: Fixed-length text}
+            dbType: {name: bpchar, length: 5, nullable: true}
+            formPart: text
+            search: {enabled: true, operator: CONTAINS, collapsed: true}
+            list: {visible: true, order: 6, sortable: true}
+            detail: {visible: true}
+            validations:
+              - {type: maxLength, value: 5, origin: DB}
+          c_text:
+            label: {ja: 長い文字, en: Long text}
+            dbType: {name: text, nullable: true}
+            formPart: textarea
+            search: {enabled: true, operator: CONTAINS, collapsed: true}
+            list: {visible: true, order: 7, width: 160, sortable: false}
+            detail: {visible: true}
+            validations: []
+          c_date:
+            label: {ja: 日付, en: Date}
+            dbType: {name: date, nullable: true}
+            formPart: date
+            search: {enabled: true, operator: RANGE, collapsed: false}
+            list: {visible: true, order: 8, sortable: true, format: DATE}
+            detail: {visible: true}
+            validations: []
+          c_time:
+            label: {ja: 時刻, en: Time}
+            dbType: {name: time, nullable: true}
+            formPart: text
+            search: {enabled: true, operator: EQUALS, collapsed: true}
+            list: {visible: true, order: 9, sortable: true, format: TIME}
+            detail: {visible: true}
+            validations: []
+          c_datetime:
+            label: {ja: 日時（時差なし）, en: Date and time (no time zone)}
+            dbType: {name: timestamp, nullable: true}
+            formPart: datetime
+            search: {enabled: true, operator: RANGE, collapsed: true}
+            list: {visible: true, order: 10, sortable: true, format: DATETIME}
+            detail: {visible: true}
+            validations: []
+          c_instant:
+            label: {ja: 日時（時差つき）, en: Date and time (with time zone)}
+            dbType: {name: timestamptz, nullable: true}
+            formPart: datetime
+            search: {enabled: true, operator: RANGE, collapsed: true}
+            list: {visible: true, order: 11, sortable: true, format: DATETIME}
+            detail: {visible: true}
+            validations: []
+          c_uuid:
+            label: {ja: UUID, en: UUID}
+            dbType: {name: uuid, nullable: true}
+            formPart: text
+            search: {enabled: true, operator: EQUALS, collapsed: true}
+            list: {visible: true, order: 12, sortable: true}
+            detail: {visible: true}
+            validations: []
+          # バイナリは、有ることだけを出し、入力はできない
+          c_binary:
+            label: {ja: バイナリ, en: Binary}
+            dbType: {name: bytea, nullable: true}
+            formPart: text
+            search: {enabled: false, collapsed: false}
+            list: {visible: true, order: 13, sortable: false}
+            detail: {visible: true}
+            validations: []
+          # JSON は見るだけで、入力はできない
+          c_json:
+            label: {ja: JSON, en: JSON}
+            dbType: {name: json, nullable: true}
+            formPart: text
+            search: {enabled: false, collapsed: false}
+            list: {visible: true, order: 14, sortable: false}
+            detail: {visible: true}
+            validations: []
