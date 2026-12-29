@@ -291,6 +291,17 @@ abstract class RecordCsvTest extends RecordTest {
         assertThat(body(exportCsv("e_child", guarded))).contains("1,P1,'=1+1,1,-5.00");
     }
 
+    @Test
+    void 大きすぎる_CSV_は_読まずに断る() {
+        useDsl();
+        grantAll();
+
+        MvcTestResult result = importCsv("orders", "id\r\n" + "1\r\n".repeat(2 * 1024 * 1024));
+
+        assertThat(result).hasStatus(413);
+        assertThat(value(result, "$.code")).isEqualTo("PAYLOAD_TOO_LARGE");
+    }
+
     @Tag("container")
     @ContextConfiguration(initializers = TargetServer.UsePostgreSql.class)
     static class PostgreSqlTest extends RecordCsvTest {}

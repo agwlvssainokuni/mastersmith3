@@ -196,4 +196,12 @@ class RoleYamlTest extends ApiTest {
         assertThat(body(get(ROLES + "/export", admin))).isEqualTo(YAML.replace("main: READ", "main: FULL"));
         assertThat(audits()).contains("ROLES_IMPORTED:FAILURE:REVISION_CHANGED");
     }
+
+    @Test
+    void 大きすぎるファイルは_読まずに断る() {
+        MvcTestResult result = preview("version: 1\n# " + "x".repeat(5 * 1024 * 1024));
+
+        assertThat(result).hasStatus(413);
+        assertThat(value(result, "$.code")).isEqualTo("PAYLOAD_TOO_LARGE");
+    }
 }

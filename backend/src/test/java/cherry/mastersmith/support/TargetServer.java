@@ -309,6 +309,19 @@ public final class TargetServer {
         }
     }
 
+    /** SQL で行を押さえたまま、処理をする。 */
+    public void whileLocked(String sql, Runnable work) {
+        try (Connection connection = open();
+                Statement statement = connection.createStatement()) {
+            connection.setAutoCommit(false);
+            statement.execute(translate(sql));
+            work.run();
+            connection.rollback();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public String queryString(String sql) {
         try (Connection connection = open();
                 Statement statement = connection.createStatement();

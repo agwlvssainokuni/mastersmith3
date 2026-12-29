@@ -22,11 +22,14 @@ import cherry.mastersmith.support.ApiTest;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.locks.ReentrantLock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** DSL の投入・プレビュー・適用・履歴（DSL-030〜032）。 */
@@ -39,6 +42,9 @@ class DslAdminTest extends ApiTest {
 
     @Autowired
     private AppliedDsl applied;
+
+    @Autowired
+    private DslService service;
 
     @BeforeEach
     void setUp() {
@@ -228,5 +234,20 @@ class DslAdminTest extends ApiTest {
     void 管理者でなければ使えない() {
         createUser("taro@example.com", false);
         assertThat(get("/api/admin/dsl", tokenOf("taro@example.com"))).hasStatus(403);
+    }
+
+    @Test
+    void 重い処理が進んでいる間は_待たせずに断る() throws Exception {
+        ReentrantLock heavy = (ReentrantLock) ReflectionTestUtils.getField(service, "heavy");
+        try (var other = Executors.newSingleThreadExecutor()) {
+            other.submit(heavy::lock).get();
+
+            MvcTestResult result = submit(SAMPLE);
+            assertThat(result).hasStatus(503);
+            assertThat(value(result, "$.code")).isEqualTo("DSL_BUSY");
+
+            other.submit(heavy::unlock).get();
+        }
+        assertThat(submit(SAMPLE)).hasStatus(204);
     }
 }
